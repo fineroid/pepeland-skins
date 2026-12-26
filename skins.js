@@ -271,6 +271,7 @@ window.skinArt=function(id,angle=0,variant=0,model='Classic'){
  return out+'</svg>';
 };
 window.skinHead=function(id){
+ if(!id||id==='gamdav')return '<img src="assets/profile.png" alt="" style="width:100%;height:100%;display:block;image-rendering:pixelated">';
  let item=pal(id,0),p=palettes[id]&&(item.kind==='band'||item.kind==='suit')?pal('gamdav',0):item,s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges">';
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
  let col=face(p,'front',x,y,8,8,'head');

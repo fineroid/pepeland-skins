@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const DRAG_SENSITIVITY=.024;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icons={
     reset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></svg>',
@@ -167,7 +168,7 @@
     });
     canvas.addEventListener('pointermove',e=>{
       if(!drag||drag.id!==e.pointerId)return;
-      yaw+=(e.clientX-drag.x)*.012;pitch=clamp(pitch+(e.clientY-drag.y)*.012,-1.25,1.25);
+      yaw+=(e.clientX-drag.x)*DRAG_SENSITIVITY;pitch=clamp(pitch-(e.clientY-drag.y)*DRAG_SENSITIVITY,-1.25,1.25);
       drag.x=e.clientX;drag.y=e.clientY;draw();
     });
     function end(e){if(drag?.id===e.pointerId){drag=null;canvas.classList.remove('is-dragging');}}
@@ -177,8 +178,8 @@
       e.preventDefault();
       if(e.key==='Home'){yaw=.45;pitch=-.18;}
       if(e.key==='ArrowLeft')yaw-=.15;if(e.key==='ArrowRight')yaw+=.15;
-      if(e.key==='ArrowUp')pitch=clamp(pitch-.15,-1.25,1.25);
-      if(e.key==='ArrowDown')pitch=clamp(pitch+.15,-1.25,1.25);draw();
+      if(e.key==='ArrowUp')pitch=clamp(pitch+.15,-1.25,1.25);
+      if(e.key==='ArrowDown')pitch=clamp(pitch-.15,-1.25,1.25);draw();
     });
     walkButton.onclick=()=>setWalk(!walking);
     root.querySelector('.pf-reset').onclick=()=>{yaw=.45;pitch=-.18;phase=0;draw();};
