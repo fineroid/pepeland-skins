@@ -78,11 +78,11 @@
     if(!main||!p||p.type!=='skin')return;
     const files=[];let busy=false,committed=false;
     const urls=new Set();
-    main.innerHTML=`<section class="ppl-checkout"><a class="ppl-checkout-back" href="#product/${esc(p.id)}">← Назад к скину</a>
-      <h1>Оформление заказа</h1><div class="ppl-checkout-grid">
-      <div class="ppl-checkout-product">${window.skinTile?window.skinTile(p,true):'<img alt="" src="'+esc(p.render)+'">'}</div>
-      <div class="ppl-checkout-summary"><img src="${esc(p.render)}" alt=""><div><strong>${esc(p.name)}</strong><span>Автор · ${esc(p.author)}</span><b>${p.price} ${esc(p.currency)}</b></div></div>
-      <form class="ppl-checkout-form">
+    main.innerHTML=`<section class="skin-flow ppl-checkout"><a class="flow-back" href="#product/${esc(p.id)}">← Назад к скину</a>
+      <div class="flow-grid"><aside class="flow-side"><div class="flow-card">${window.skinTile?window.skinTile(p,true):'<img alt="" src="'+esc(p.render)+'">'}</div>
+      <div class="flow-selected-note"><strong>Выбранный скин</strong><span>${esc(p.name)}</span></div></aside>
+      <div class="flow-content"><form class="ppl-checkout-form flow-panel">
+      <h1>Оформление заказа</h1>
       <h2>Параметры скина</h2><fieldset><legend>Модель рук</legend>
       <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked> Classic · 4 пикс.</label><label><input type="radio" name="model" value="Slim"> Slim · 3 пикс.</label></div></fieldset>
       <label class="ppl-checkout-label">Описание<textarea name="brief" required maxlength="800" placeholder="Опишите цвета, детали и идею скина"></textarea></label>
@@ -93,7 +93,7 @@
       <div class="ppl-checkout-total"><span>Стоимость</span><strong>${p.price} ${esc(p.currency)}</strong></div>
       <button class="ppl-confirm" type="submit">Подтвердить демозаказ</button>
       <p class="ppl-checkout-hint">С демобаланса спишется ${p.price} токенов. Реальных платежей нет.</p>
-      </form></div></section>`;
+      </form></div></div></section>`;
     const form=main.querySelector('form'), input=form.querySelector('input[type=file]'), drop=form.querySelector('.ppl-drop'), list=form.querySelector('.ppl-ref-list'), error=form.querySelector('[role=alert]'), submit=form.querySelector('[type=submit]');
     const clean=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear();};
     function draw(){

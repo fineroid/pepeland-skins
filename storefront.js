@@ -10,6 +10,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.datas
 const main=document.getElementById('main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let route='home';
+let retainedTile=null;
 const categories={
  suit:{title:'Костюмы',type:'suit',description:'Готовые образы для персонажа'},
  band:{title:'Повязки',type:'band',description:'Бесплатные аксессуары'}
@@ -47,6 +48,11 @@ function render(){
    main.innerHTML='';
    if(parts[0]==='product')window.showSkinDetail(main,item);
    else window.showSkinCheckout(main,item);
+   const target=main.querySelector('.ppl-tile.is-selected');
+   if(retainedTile&&target)target.replaceWith(retainedTile);
+   retainedTile=null;
+   const content=main.querySelector('.skin-flow .flow-content');
+   if(content){content.classList.add('flow-enter');}
  }else if(route==='orders')main.innerHTML=window.shop.ordersMarkup();
  else if(category)main.innerHTML='<div class="ppl-category-heading"><a href="#home" class="ppl-back-category">← Все товары</a><h1>'+esc(category.title)+'</h1></div><div class="catalog ppl-products ppl-category-products" aria-label="'+esc(category.title)+'">'+window.products.filter(p=>p.type===category.type).map(product).join('')+'</div>';
  else main.innerHTML='<div class="catalog ppl-products ppl-catalog-home" aria-label="Товары">'+window.products.filter(p=>p.type==='skin').map(product).join('')+categoryCard('suit')+categoryCard('band')+'</div>';
@@ -64,7 +70,15 @@ function handleRoute(){
  const valid=['home','orders','category/suit','category/band'].includes(next)||
    (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]));
  if(!valid){next='home';history.replaceState(null,'','#home')}
- if(next!==route){window.shop.close();route=next;render();window.scrollTo(0,0)}else render();
+ if(next!==route){
+   const old=route.split('/');
+   const sameAuthor=old.length===2&&parts.length===2&&old[1]===parts[1]&&
+     ['product','checkout'].includes(old[0])&&['product','checkout'].includes(parts[0]);
+   retainedTile=sameAuthor?main.querySelector('.ppl-tile.is-selected'):null;
+   if(retainedTile)retainedTile.remove();
+   window.shop.close();route=next;render();
+   if(window.scrollY>0)window.scrollTo({top:0,behavior:sameAuthor&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+ }else render();
 }
 document.addEventListener('click',e=>{
  const account=e.target.closest('[data-shop]');if(account){if(['inventory','wallet','profile'].includes(account.dataset.shop))window.shop[account.dataset.shop]();return}

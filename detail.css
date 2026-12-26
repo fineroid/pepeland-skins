@@ -1,103 +1,49 @@
-.skin-detail {
-  --sd-accent:#00d5bc;
+.skin-flow {
+  --flow-accent:#00d5bc;
   width:min(1030px,100%);
   margin:0 auto;
   padding:0 0 32px;
   color:#e8ebee;
   font-family:Inter,system-ui,sans-serif;
 }
-.skin-detail *, .skin-detail *::before, .skin-detail *::after {box-sizing:border-box}
-.skin-detail [hidden] {display:none!important}
-.sd-back {display:inline-flex;align-items:center;margin:0 0 16px;color:#aab3bb;text-decoration:none;font-size:14px}
-.sd-back:hover {color:var(--sd-accent)}
-.sd-top {display:grid;grid-template-columns:minmax(0,335fr) minmax(0,676fr);gap:16px;align-items:stretch}
-.sd-tile {position:relative;width:100%;height:0;padding-top:120%;align-self:start;min-width:0}
-.sd-tile > .ppl-tile {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-.sd-reviews,.sd-gallery {border:1px solid #343437;border-radius:30px;background:#141417;min-width:0}
-.sd-reviews {min-height:0;padding:24px;display:flex;flex-direction:column;overflow:hidden}
-.sd-review-heading,.sd-review header,.sd-gallery-controls {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.skin-detail h2 {margin:0;font:700 25px/1.2 Manrope,Inter,system-ui,sans-serif;color:inherit}
-.skin-detail button {font:inherit;cursor:pointer}
-.sd-add,.sd-form button,.sd-gallery-controls button {
-  border:1px solid #414145;background:#1b1b1e;color:var(--sd-accent);
-  border-radius:12px;padding:8px 13px;font-size:13px;font-weight:650
+.skin-flow *, .skin-flow *::before, .skin-flow *::after {box-sizing:border-box}
+.skin-flow [hidden] {display:none!important}
+.flow-back {display:inline-flex;align-items:center;margin:0 0 16px;color:#aab3bb;text-decoration:none;font-size:14px}
+.flow-back:hover {color:var(--flow-accent)}
+[data-ppl-theme=light] .flow-back {color:#525760}
+[data-ppl-theme=light] .flow-back:hover {color:#006e62}
+.flow-grid {display:grid;grid-template-columns:minmax(0,335fr) minmax(0,676fr);gap:16px;align-items:start}
+.flow-side,.flow-content {min-width:0;display:grid;gap:16px;align-content:start}
+.flow-card {position:relative;width:100%;height:0;padding-top:120%;min-width:0}
+.flow-card > .ppl-tile {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.flow-order {
+  min-height:70px;display:flex;align-items:center;justify-content:center;text-decoration:none;
+  background:var(--flow-accent);color:#082925;font:750 28px/1.2 Manrope,Inter,system-ui,sans-serif;
+  border-radius:20px;transition:background .15s
 }
-.sd-review-scroll {overflow:auto;min-height:12px;margin-top:16px;scrollbar-width:thin;scrollbar-color:#454c53 transparent;overscroll-behavior:contain}
-.sd-review-list {display:grid;padding-right:4px}
+.flow-order:hover {background:#4de3d0}
+.flow-panel {border:1px solid #343437;border-radius:26px;background:#141417;color:#e8ebee;min-width:0}
+.flow-selected-note {display:grid;gap:5px;color:#e8ebee;overflow-wrap:anywhere}
+.flow-selected-note span {color:#b9b9be;font-size:14px}
+@media(min-width:721px) {.flow-selected-note {display:none}}
+.skin-detail .sd-reviews {padding:24px}
+.sd-reviews h2 {margin:0;font:700 25px/1.2 Manrope,Inter,system-ui,sans-serif;color:inherit}
+.sd-demo-note {margin:6px 0 8px;font-size:13px;color:#b9b9be}
+.sd-review-list {display:grid}
 .sd-review {border-bottom:1px solid #343437;padding:12px 0}
-.sd-review header {font-size:15px}
+.sd-review:last-child {border-bottom:0}
+.sd-review header {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
 .sd-review header b {min-width:0;overflow-wrap:anywhere}
-.sd-review header span {flex-shrink:0;color:var(--sd-accent);letter-spacing:1px;white-space:nowrap;font-size:15px}
+.sd-review header span {flex-shrink:0;color:var(--flow-accent);letter-spacing:1px;white-space:nowrap;font-size:15px}
 .sd-review p {font-size:14px;line-height:1.5;color:#b9b9be;margin:6px 0 0;overflow-wrap:anywhere}
-.sd-form {display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:6px;margin-top:8px;flex-shrink:0;min-width:0}
-.sd-form label {display:grid;gap:3px;font-size:12px;color:#b9b9be;min-width:0}
-.sd-form label:nth-child(3),.sd-form small {grid-column:1/-1}
-.sd-form input,.sd-form textarea,.sd-form select {
-  width:100%;min-width:0;border:1px solid #414145;background:#1b1b1e;color:#f1f1f3;border-radius:8px;padding:7px;font:inherit
-}
-.sd-form textarea {resize:vertical;min-height:36px;height:40px;max-height:85px}
-.sd-form button {justify-self:start}
-.sd-form small {color:#b9b9be}
-.sd-bottom {margin-top:20px;display:grid;grid-template-columns:minmax(0,640fr) minmax(0,365fr);gap:20px;min-height:144px}
-.sd-portfolio {
-  display:flex;align-items:center;gap:16px;border:1px solid #343437;background:#1b1b1e;
-  color:#e8ebee;border-radius:24px;padding:12px;min-width:0;text-align:left
-}
-.sd-thumbs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;flex:1;min-width:0}
-.sd-thumb {
-  display:block;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#303033,#1b1b1e 75%);
-  border:1px solid #414145;border-radius:13px;aspect-ratio:5/6;max-height:116px
-}
-.sd-thumb > svg,.sd-thumb > img,.sd-gallery-view > svg,.sd-gallery-view > img {width:100%;height:100%;display:block;object-fit:contain}
-.sd-portfolio-label {font:700 25px/1.2 Manrope,Inter,system-ui,sans-serif;white-space:nowrap;padding-right:8px}
-.sd-portfolio-label span {color:var(--sd-accent)}
-.sd-order {
-  display:flex;align-items:center;justify-content:center;text-decoration:none;
-  background:var(--sd-accent);color:#082925;font:750 32px/1.2 Manrope,Inter,system-ui,sans-serif;
-  border-radius:24px;transition:background .15s
-}
-.sd-order:hover {background:#4de3d0}
-.sd-gallery {margin-top:20px;padding:24px;scroll-margin-top:calc(var(--ppl-header-height,80px) + 16px)}
-.sd-gallery-note {color:#b9b9be;font-size:14px;margin:8px 0;overflow-wrap:anywhere}
-.sd-gallery-view {
-  height:310px;display:flex;justify-content:center;align-items:center;margin:12px auto;
-  background:radial-gradient(ellipse at 50% 70%,#303033,#1b1b1e 75%);border-radius:18px;overflow:hidden
-}
-.sd-gallery-view > svg,.sd-gallery-view > img {max-width:100%;width:auto;max-height:100%}
-.sd-gallery-controls {justify-content:center;margin-top:12px}
-.sd-thumb.sd-active {border-color:var(--sd-accent)}
-.skin-detail :focus-visible {outline:2px solid var(--sd-accent);outline-offset:3px}
-[data-ppl-theme=light] .sd-back {color:#525760}
-[data-ppl-theme=light] .sd-back:hover {color:#006e62}
-[data-ppl-theme=light] .sd-reviews,[data-ppl-theme=light] .sd-gallery {color:#e8ebee}
-@media(min-width:721px) {
-  .sd-reviews {contain:size;align-self:stretch}
-  .sd-review-scroll {flex:1}
-}
-@media(min-width:721px) and (max-width:900px) {
-  .sd-reviews {padding:14px}
-  .sd-review-scroll {margin-top:6px}
-  .sd-reviews:has(.sd-form:not([hidden])) {padding:10px 14px}
-  .sd-reviews:has(.sd-form:not([hidden])) .sd-review-heading h2 {font-size:20px}
-  .sd-reviews:has(.sd-form:not([hidden])) .sd-review-scroll {margin-top:3px}
-  .sd-form {gap:4px;margin-top:4px}
-  .sd-form label {gap:1px}
-  .sd-form input,.sd-form textarea,.sd-form select {padding:5px}
-  .sd-form textarea {height:32px;min-height:32px}
-  .sd-form small {font-size:10px}
-  .sd-form button {padding:5px 10px}
-  .sd-portfolio-label {font-size:20px}
-}
+.sd-portfolio-fallback {height:270px;display:flex;justify-content:center;align-items:center;background:#1b1b1e;border-radius:18px}
+.sd-portfolio-fallback img,.sd-portfolio-fallback svg {max-width:100%;height:100%;object-fit:contain}
+.skin-flow :focus-visible {outline:2px solid var(--flow-accent);outline-offset:3px}
 @media(max-width:720px) {
-  .sd-top,.sd-bottom {grid-template-columns:1fr}
-  .sd-tile {justify-self:center}
-  .sd-reviews {min-height:260px;padding:18px;border-radius:22px}
-  .sd-review-scroll {max-height:300px;flex:auto}
-  .sd-bottom {gap:12px;margin-top:14px}
-  .sd-order {min-height:62px;border-radius:18px;font-size:22px}
-  .sd-portfolio {gap:8px;padding:10px;border-radius:18px}
-  .sd-portfolio-label {font-size:16px;padding-right:0}
-  .sd-thumbs {gap:4px}
-  .sd-thumb {border-radius:8px}
-  .sd-gallery {padding:16px;border-radius:22px}
+  .flow-grid {grid-template-columns:minmax(0,1fr);gap:14px}
+  .flow-side {grid-template-columns:minmax(0,126px) minmax(0,1fr);align-items:center;gap:14px}
+  .flow-order {min-height:54px;border-radius:15px;font-size:22px}
+  .flow-content {gap:14px}
+  .skin-detail .sd-reviews {padding:18px;border-radius:20px}
+  .sd-reviews h2 {font-size:22px}
 }
