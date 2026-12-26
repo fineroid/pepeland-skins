@@ -1,0 +1,90 @@
+/* Cards share a 500 × 600 design, with dimensions scaled to their width. */
+.ppl-products.catalog.ppl-catalog-home,
+.ppl-products.catalog.ppl-category-products {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(12px,1.3vw,20px);
+  align-items: start;
+}
+.ppl-catalog-home .ppl-tile {grid-column:auto}
+.ppl-tile {
+  position:relative; isolation:isolate; display:block; min-width:0;
+  width:100%; aspect-ratio:5 / 6; overflow:hidden;
+  container-type:inline-size; border:1px solid #898989; border-radius:9% / 7.5%;
+  background:#141417; color:#fff; text-align:left; text-decoration:none;
+  padding:0; cursor:pointer; font:inherit;
+}
+.ppl-tile-light {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:-1;
+  opacity:0; transition:opacity .3s ease;
+}
+.ppl-tile-light::before,.ppl-tile-light::after {
+  content:""; position:absolute; pointer-events:none; will-change:transform;
+}
+/* 683 px orbs and a 150 px falloff, scaled from the 500 × 600 card. */
+.ppl-tile-light::before {
+  width:196.6%; height:163.8%; left:-35.4%; top:24.8%;
+  background:radial-gradient(ellipse closest-side, #105550 0%, #105550 43%, #105550d9 57%, #10555080 72%, #10555025 88%, #10555000 100%);
+  animation:ppl-orb-bottom 7s ease-in-out infinite alternate;
+}
+.ppl-tile-light::after {
+  width:196.6%; height:163.8%; left:36.2%; top:-45.7%;
+  background:radial-gradient(ellipse closest-side, #102d2c 0%, #102d2c 43%, #102d2cd9 57%, #102d2c80 72%, #102d2c25 88%, #102d2c00 100%);
+  animation:ppl-orb-side 9s ease-in-out infinite alternate;
+}
+@keyframes ppl-orb-bottom {to {transform:translate(-3%,-2%) scale(1.03)}}
+@keyframes ppl-orb-side {to {transform:translate(-2%,3%) scale(1.03)}}
+.ppl-tile-render {
+  position:absolute; pointer-events:none; width:137.2%; height:auto; max-width:none;
+  aspect-ratio:1; object-fit:contain; left:1.2%; top:9.667%;
+  transform-origin:50% 50%; transition:transform .35s ease; z-index:0;
+}
+.ppl-tile-caption,.ppl-tile-price {position:absolute; left:11.4%; z-index:1; pointer-events:none}
+.ppl-tile-caption {top:5.4%; display:flex; flex-direction:column; gap:0}
+.ppl-tile-kicker {font:400 6.4cqw/1.18 Inter, sans-serif; color:#fff9}
+.ppl-tile-title {font:700 11.2cqw/1.12 Manrope, sans-serif; color:#fff; letter-spacing:-.015em}
+.ppl-tile-price {
+  top:81.667%; width:67%; white-space:nowrap; color:white;
+  font:600 11.2cqw/1.16 Manrope, sans-serif; letter-spacing:-.015em;
+  text-shadow:-1px 4px 17px #000b;
+}
+.ppl-tile:hover .ppl-tile-light,.ppl-tile:focus-visible .ppl-tile-light,.ppl-tile.is-selected .ppl-tile-light {opacity:1}
+.ppl-tile:hover .ppl-tile-render,.ppl-tile:focus-visible .ppl-tile-render,.ppl-tile.is-selected .ppl-tile-render {transform:scale(1.04)}
+.ppl-tile:focus-visible {outline:2px solid #80d5c9; outline-offset:3px}
+.ppl-tile.is-selected {cursor:default}
+.ppl-catalog-home .ppl-category-tile {
+  grid-column:span 2; aspect-ratio:2.55; min-height:0;
+}
+.ppl-category-render {
+  position:absolute; width:54%; height:125%; right:0; top:-5%;
+  object-fit:contain; pointer-events:none; transition:transform .35s ease;
+}
+.ppl-tile:hover .ppl-category-render,.ppl-tile:focus-visible .ppl-category-render {transform:scale(1.04)}
+.ppl-category-copy {
+  position:absolute; top:0; bottom:0; left:0; width:65%; padding:6%;
+  display:flex; flex-direction:column; justify-content:center; gap:1.1cqw;
+  z-index:1; background:linear-gradient(90deg,#141417 35%,transparent);
+}
+.ppl-category-title {font:700 6cqw/1.15 Manrope,sans-serif; color:#fff}
+.ppl-category-description {font:400 3cqw/1.3 Inter,sans-serif; color:#fff9}
+.ppl-category-link {align-self:flex-start; display:flex; align-items:center; gap:1cqw; font:600 2.8cqw/1.3 Inter,sans-serif; color:#a0d8cf}
+.ppl-category-link svg {width:3.4cqw; height:3.4cqw; fill:none; stroke:currentColor; stroke-width:1.8}
+.ppl-category-heading {margin-bottom:20px}
+@media(max-width:800px){
+ .ppl-products.catalog.ppl-catalog-home,.ppl-products.catalog.ppl-category-products {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .ppl-catalog-home .ppl-category-tile {grid-column:span 2}
+}
+@media(max-width:440px){
+ .ppl-products.catalog.ppl-catalog-home,.ppl-products.catalog.ppl-category-products {gap:9px}
+ .ppl-catalog-home .ppl-category-tile {aspect-ratio:2.15}
+}
+@media(prefers-reduced-motion:reduce){
+ .ppl-tile-light::before,.ppl-tile-light::after {animation:none}
+ .ppl-tile-light,.ppl-tile-render,.ppl-category-render {transition:none}
+}
+.ppl-item-art svg,.ppl-category-svg svg {display:block; width:100%; height:100%}
+.ppl-item-art {width:76%; height:57%; left:12%; top:30%; aspect-ratio:auto}
+.ppl-category-svg {width:38%; height:86%; right:7%; top:7%}
+.ppl-ready-tile .ppl-tile-title {font-size:7.6cqw; line-height:1.15; max-width:110%}
+.ppl-ready-tile .ppl-tile-price {font-size:7.6cqw}
+.ppl-ready-tile .ppl-tile-kicker {font-size:5.2cqw}
+.ppl-catalog-home .ppl-category-tile {border-radius:4.5% / 11.5%}

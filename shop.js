@@ -1,14 +1,11 @@
 (() => {
   'use strict';
-  const renders={
-    gamdav:'telegram-cloud-document-2-5366261452497769845 1.png',
-    finner:'\u041f\u0412\u0411\u044d\u0434 1.png',
-    mabron:'\u0428\u0435\u0438\u0306\u043f \u0442\u0435\u0441\u0442 1.png'
-  };
+  const renders={gamdav:'assets/renders/Gamdav_Skins.webp',finner:'assets/renders/Finner_Skins.webp',mabron:'assets/renders/Mabron_Skins.webp',cloudy:'assets/renders/Cloudy_Skins.webp'};
   const products = [
-    ['gamdav','Скин от Гамдава','Гамдав','skin',700,'₽'],
-    ['finner','Скин от Финнера','Финнер','skin',700,'₽'],
-    ['mabron','Скин от Маброна','Маброн','skin',700,'₽'],
+    ['gamdav','Скин от Гамдава','Гамдав','skin',700,'токенов'],
+    ['finner','Скин от Финнера','Финнер','skin',700,'токенов'],
+    ['mabron','Скин от Маброна','Маброн','skin',700,'токенов'],
+    ['cloudy','Скин от Клауди','Клауди','skin',700,'токенов'],
     ['suit','Городской костюм','PepeLand','suit',850,'токенов'],
     ['pilot','Костюм пилота','PepeLand','suit',1200,'токенов'],
     ['knight','Костюм рыцаря','PepeLand','suit',1500,'токенов'],
@@ -41,7 +38,7 @@
       id:o.id,variant:variant(o.variant),model:model(o.model),brief:string(o.brief),
       status:statuses.includes(o.status)?o.status:statuses[0],
       revisions:Number.isInteger(o.revisions)?Math.max(0,Math.min(2,o.revisions)):0,
-      revisionText:string(o.revisionText),support:string(o.support)
+      revisionText:string(o.revisionText),support:string(o.support),references:Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5):[]
     }):null).filter(Boolean);
     let equipped=saved.equipped;
     for(const item of items){
@@ -138,24 +135,21 @@
     e.preventDefault();if(e.target.id!=='ppl-item-review-form'||current.view!=='card')return;
     const data=new FormData(e.target),author=String(data.get('name')||'').trim(),body=String(data.get('body')||'').trim(),stars=String(data.get('stars'));
     if(!author||!body||!/^[1-5]$/.test(stars))return;
-    itemReviews[current.id]=[[author.slice(0,32),stars,body.slice(0,500)],...(itemReviews[current.id]||[])].slice(0,100);
-    try{localStorage.setItem(itemReviewKey,JSON.stringify(itemReviews))}catch{}
+    let fresh={};
+    try{const saved=JSON.parse(localStorage.getItem(itemReviewKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))fresh=saved;}catch{}
+    const existing=Array.isArray(fresh[current.id])?fresh[current.id].filter(r=>Array.isArray(r)&&r.length===3&&typeof r[0]==='string'&&/^[1-5]$/.test(String(r[1]))&&typeof r[2]==='string').slice(0,99):(itemReviews[current.id]||[]);
+    itemReviews[current.id]=[[author.slice(0,32),stars,body.slice(0,500)],...existing].slice(0,100);
+    try{localStorage.setItem(itemReviewKey,JSON.stringify({...fresh,[current.id]:itemReviews[current.id]}))}catch{}
     selectInfo('reviews');root.querySelector('[data-panel="reviews"]')?.focus({preventScroll:true});
   }
   function card(id,angle=0,variant=0,model='Classic',values={}){
     const p=product(id); if(!p)return;
     const owned=state.items.some(i=>i.id===id), work=p.type==='skin'&&!!p.render;
-    show(p.name,`<div class="plshop-card"><div class="plshop-visual" data-variant="${variant}"><div class="plshop-stage ${work?'plshop-work-stage':''}" id="plshop-art" data-product="${id}">${work?workImage(p):art(id,angle,variant,model)}</div><div class="plshop-rotate" ${work?'hidden':''}>${btn('‹','rotate','data-dir="-45" aria-label="Повернуть влево"')}<span data-angle aria-live="polite">${angle}°</span>${btn('›','rotate','data-dir="45" aria-label="Повернуть вправо"')}</div>${p.type==='skin'?`<div class="plshop-preview-switch">${btn('Примерить на модели','toggle-preview')}<span data-preview-note aria-live="polite">${work?'Пример работы автора':'Условная модель для примерки'}</span></div>`:''}</div><div class="plshop-details"><p class="plshop-muted">${p.type==='skin'?'Автор · '+esc(p.author)+' · Скин на заказ':esc(p.author)}</p><p>${esc(p.description)}</p><p class="plshop-price">${p.price?(p.currency==='₽'?'<span data-rub-price="'+p.price+'">'+esc(window.pplMoney(p.price))+'</span>':money(p.price)+' '+p.currency):'Бесплатно'}</p>${p.type!=='band'?`<label>Оттенок <select data-field="variant">${shades.map((v,i)=>`<option value="${i}" ${i===Number(variant)?'selected':''}>${v}</option>`).join('')}</select></label>`:''}${p.type==='skin'?`<label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div></div><div class="plshop-actions plshop-footer">${p.type==='skin'?btn('Оформить заказ','brief','',true):owned?btn('В инвентарь','inventory','',true):btn(p.type==='band'?'Получить бесплатно':'Купить за токены','buy','',true)}${btn('Закрыть','close')}</div>${cardInfo(p)}`,{view:'card',id,angle,variant,model,preview:work?'work':'model',briefText:values.briefText||''});
+    show(p.name,`<div class="plshop-card"><div class="plshop-visual" data-variant="${variant}"><div class="plshop-stage ${work?'plshop-work-stage':''}" id="plshop-art" data-product="${id}">${work?workImage(p):art(id,angle,variant,model)}</div><div class="plshop-rotate" ${work?'hidden':''}>${btn('‹','rotate','data-dir="-45" aria-label="Повернуть влево"')}<span data-angle aria-live="polite">${angle}°</span>${btn('›','rotate','data-dir="45" aria-label="Повернуть вправо"')}</div>${p.type==='skin'?`<div class="plshop-preview-switch">${btn('Примерить на модели','toggle-preview')}<span data-preview-note aria-live="polite">${work?'Пример работы автора':'Условная модель для примерки'}</span></div>`:''}</div><div class="plshop-details"><p class="plshop-muted">${p.type==='skin'?'Автор · '+esc(p.author)+' · Скин на заказ':esc(p.author)}</p><p>${esc(p.description)}</p><p class="plshop-price">${p.price?(p.currency==='₽'?'<span data-rub-price="'+p.price+'">'+esc(window.pplMoney(p.price))+'</span>':money(p.price)+' '+p.currency):'Бесплатно'}</p>${p.type!=='band'?`<label>Оттенок <select data-field="variant">${shades.map((v,i)=>`<option value="${i}" ${i===Number(variant)?'selected':''}>${v}</option>`).join('')}</select></label>`:''}${p.type==='skin'?`<label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div></div><div class="plshop-actions plshop-footer">${p.type==='skin'?btn('Оформить заказ','checkout','',true):owned?btn('В инвентарь','inventory','',true):btn(p.type==='band'?'Получить бесплатно':'Купить за токены','buy','',true)}${btn('Закрыть','close')}</div>${cardInfo(p)}`,{view:'card',id,angle,variant,model,preview:work?'work':'model',briefText:values.briefText||''});
     root.onchange=e=>{
       if(e.target.dataset.field==='variant'){current.variant=Number(e.target.value);current.preview='model';updateArt();}
       if(e.target.dataset.field==='model'){current.model=e.target.value;current.preview='model';updateArt();}
     };
-  }
-  function brief(id,variant,model,values={}){
-    show('Короткий бриф',`<p class="plshop-muted">${esc(name(id))} · демозаявка</p><p>${shadeLabel(variant)}</p><label>Идея и детали<textarea data-field="brief" maxlength="800" placeholder="Например, тёмная куртка и бирюзовые акценты">${esc(values.briefText||'')}</textarea></label><label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label><p class="plshop-error" role="alert"></p><div class="plshop-actions">${btn('Согласовать ТЗ','review','',true)}${btn('Назад к карточке','back-card')}</div>`,{view:'brief',id,variant,model,angle:values.angle||0,briefText:values.briefText||''});
-  }
-  function review(id,variant,model,briefText,angle=0){
-    show('Согласование ТЗ',`<p><b>${esc(name(id))}</b></p><p class="plshop-quote">${esc(briefText)}</p><ul><li>Оттенок — ${shadeLabel(variant)}</li><li>Модель — ${esc(model)}</li><li>Слот — доступен (демо)</li><li>Цена — <span data-rub-price="700">${esc(window.pplMoney(700))}</span></li><li>Срок — 3 дня (демо)</li><li>Правки — до 2 по согласованному ТЗ</li></ul><p class="plshop-muted">Оплата демонстрационная. Реальных списаний и заявок нет.</p><div class="plshop-actions">${btn('Подтвердить демооплату','pay','',true)}${btn('Изменить бриф','edit-brief')}</div>`,{view:'review',id,variant,model,briefText,angle});
   }
   function ordersMarkup(){
     if(!state.orders.length)return '<section class="ppl-empty-orders"><h2>Пока нет заказов</h2><p>Выберите скин в каталоге и оформите первый заказ.</p><a class="action" href="#home">Перейти к товарам</a></section>';
@@ -166,6 +160,8 @@
     const o=state.orders[i];if(!o)return;
     const ready=o.status==='Выдан';
     show(`Заказ № ${i+1}`,`<p><b>${esc(name(o.id))}</b></p><p class="plshop-status">${esc(o.status)}</p><p class="plshop-muted">Контакт — демонстрационный канал заказа · Срок — 3 дня (демо)</p><p class="plshop-quote">${esc(o.brief)}</p><p>Оттенок — ${shadeLabel(o.variant)} · Модель — ${esc(o.model)} · Правок — ${o.revisions}/2</p>${o.revisionText?`<p class="plshop-muted">Последняя правка</p><p class="plshop-quote">${esc(o.revisionText)}</p>`:''}${o.support?`<p class="plshop-muted">Последнее обращение</p><p class="plshop-quote">${esc(o.support)}</p>`:''}${['Предпросмотр','Выдан'].includes(o.status)?`<div class="plshop-stage plshop-preview">${art(o.id,0,o.variant,o.model)}</div>`:''}<div class="plshop-actions">${o.status==='В работе (демо)'?btn('Открыть предпросмотр','preview','',true):''}${o.status==='Предпросмотр'?btn('Одобрить и получить PNG','approve','',true)+(o.revisions<2?btn('Запросить правку','revision'):''):''}${ready?btn('Скачать PNG','download','',true):''}${btn('Поддержка','support')}${btn('Все заказы','orders')}</div>`,{view:'order',index:i});
+    const host=root?.querySelector('.plshop-body');
+    if(host&&o.references?.length)window.showOrderReferences?.(host,o.references);
   }
   function inventory(message=''){
     show('Инвентарь',(message?`<p class="plshop-muted" role="status">${esc(message)}</p>`:'')+(state.items.length?state.items.map((it,i)=>`<article class="plshop-row"><div class="plshop-item-art">${art(it.id,0,it.variant,it.model)}</div><div class="plshop-item-label"><b>${esc(name(it.id))}</b><p class="plshop-muted">${state.equipped===(it.uid||it.id)?'Надето':'В инвентаре'}${it.uid?.startsWith('order-')?' · Заказ № '+(Number(it.uid.slice(6))+1):''}</p></div><div class="plshop-item-actions">${btn(state.equipped===(it.uid||it.id)?'Снять':'Надеть','equip',`data-index="${i}"`)}${product(it.id)?.type==='skin'?btn('PNG','item-download',`data-index="${i}" aria-label="Скачать PNG: ${esc(name(it.id))}"`):''}</div></article>`).join(''):'<p class="plshop-muted">Инвентарь пока пуст.</p>'),{view:'inventory'});
@@ -189,11 +185,7 @@
     else if(a==='info-tab')selectInfo(b.dataset.panel);
     else if(a==='toggle-preview'){c.preview=c.preview==='work'?'model':'work';updateArt();}
     else if(a==='rotate'){c.angle=(c.angle+Number(b.dataset.dir)+360)%360;updateArt();}
-    else if(a==='brief')brief(c.id,c.variant,c.model,{briefText:c.briefText,angle:c.angle});
-    else if(a==='back-card')card(c.id,c.angle,c.variant,root.querySelector('[data-field=model]').value,{briefText:root.querySelector('[data-field=brief]').value});
-    else if(a==='review'){const t=root.querySelector('[data-field=brief]').value.trim();if(!t){root.querySelector('.plshop-error').textContent='Опишите идею скина.';return;} review(c.id,c.variant,root.querySelector('[data-field=model]').value,t,c.angle);}
-    else if(a==='edit-brief')brief(c.id,c.variant,c.model,{briefText:c.briefText,angle:c.angle});
-    else if(a==='pay'){state.orders.push({id:c.id,variant:c.variant,model:c.model,brief:c.briefText,status:'В работе (демо)',revisions:0});save();order(state.orders.length-1);}
+    else if(a==='checkout'){close();location.hash='checkout/'+c.id;}
     else if(a==='buy'){const p=product(c.id);if(!p||state.items.some(i=>i.id===p.id)){inventory();return;} if(state.balance<p.price){show('Недостаточно токенов','<p>Покупка не выполнена.</p>');return;}state.balance-=p.price;add(p.id,c.variant,c.model);save();inventory();}
     else if(a==='inventory')inventory();
     else if(a==='orders')orders();
@@ -209,5 +201,12 @@
     else if(a==='item-download'){const it=state.items[Number(b.dataset.index)];if(!it)return;inventory(downloadPNG(it)?'PNG подготовлен. Загрузите файл в настройках профиля Minecraft и выберите согласованную модель Classic или Slim.':'Не удалось подготовить PNG.');}
     else if(a==='download'){const o=state.orders[c.index];if(!downloadPNG(o)){show('PNG недоступен','<p>Не удалось подготовить изображение.</p>');return;}show('Получение PNG','<p>PNG подготовлен для скачивания. Для установки скина откройте настройки профиля Minecraft и загрузите файл. Выберите согласованную модель Classic или Slim.</p>'+btn('К заказам','orders'),{view:'orders'});}
   }
-  window.shop={open:card,openOrder:order,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
+  function placeSkinOrder(id,model,brief,references){
+    const p=product(id);
+    if(!p||p.type!=='skin'||!['Classic','Slim'].includes(model)||!brief.trim()||state.balance<p.price)return false;
+    const next={...state,balance:state.balance-p.price,orders:[...state.orders,{id,variant:0,model,brief:brief.trim().slice(0,800),references,status:'В работе (демо)',revisions:0}]};
+    try{localStorage.setItem(key,JSON.stringify(next));}catch{return false;}
+    state=next;window.dispatchEvent(new Event('shopchange'));location.hash='orders';return true;
+  }
+  window.shop={placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder:order,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
 })();

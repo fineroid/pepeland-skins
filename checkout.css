@@ -1,0 +1,52 @@
+.ppl-checkout{font-family:var(--body,Inter,system-ui,sans-serif);max-width:1120px;margin:0 auto;padding:24px 0 56px;color:var(--text,#fafafa)}
+.ppl-checkout *{box-sizing:border-box}
+.ppl-checkout-back{display:inline-flex;color:var(--muted,#a1a1aa);text-decoration:none;margin-bottom:18px;font-size:14px}
+.ppl-checkout-back:hover{color:var(--accent)}
+.ppl-checkout h1,.ppl-checkout h2,.ppl-checkout-summary strong{font-family:var(--heading,Manrope,Inter,system-ui,sans-serif)}
+.ppl-checkout h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.045em;margin:0 0 24px;line-height:1.12}
+.ppl-checkout-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.ppl-checkout-product{min-width:0;aspect-ratio:5/6;overflow:hidden;border-radius:20px}
+.ppl-checkout-product>*{height:100%;width:100%;margin:0}
+.ppl-checkout-product>img{object-fit:contain;background:#141417}
+.ppl-checkout-summary{display:none}
+.ppl-checkout-form{display:grid;gap:14px;background:#141417;border:1px solid #303034;border-radius:20px;padding:clamp(18px,3vw,32px);color:#fafafa;min-width:0}
+.ppl-checkout-form h2{margin:0;font-size:24px;letter-spacing:-.025em}
+.ppl-checkout-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.ppl-checkout-form legend,.ppl-checkout-label{font-weight:700;font-size:15px;margin-bottom:7px}
+.ppl-model-options{display:flex;gap:10px;flex-wrap:wrap}
+.ppl-model-options label{display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid #343438;background:#1b1b1e;border-radius:10px;padding:10px 12px;min-width:0}
+.ppl-model-options label:has(input:checked){border-color:var(--accent);background:#102824}
+.ppl-model-options input{accent-color:var(--accent);flex:none;margin:0}
+.ppl-checkout-label{display:grid;gap:8px;margin:0}
+.ppl-checkout-form textarea{resize:vertical;min-height:110px;width:100%;border:1px solid #343438;background:#0d0d10;color:#fafafa;border-radius:10px;padding:12px;font:inherit;font-weight:400}
+.ppl-checkout-hint{font-size:13px;font-weight:400;color:#a1a1aa;line-height:1.5;margin:0}
+.ppl-drop{border:1px dashed #414146;border-radius:12px;padding:18px 12px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;color:#a1a1aa;font-size:14px}
+.ppl-drop.is-over{border-color:var(--accent);background:#102824}
+.ppl-file-button,.ppl-ref-row button{font:inherit;color:#fafafa;background:#202024;border:1px solid #3b3b40;border-radius:9px;padding:8px 12px;cursor:pointer}
+.ppl-ref-list{display:grid;gap:8px}
+.ppl-ref-row{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;min-width:0;border:1px solid #303034;border-radius:10px;padding:8px;font-size:14px}
+.ppl-ref-row img{width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0}
+.ppl-ref-row span{flex:1;min-width:0}
+.ppl-ref-row button,.ppl-ref-row a{margin-left:auto}
+.ppl-checkout-error{color:#ffb1a7;font-size:14px;margin:0}
+.ppl-checkout-error:empty{display:none}
+.ppl-checkout-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #303034;padding-top:16px}
+.ppl-confirm{background:var(--accent,#00d5bc);color:#06241f;font:inherit;font-weight:800;border:0;border-radius:12px;padding:14px;cursor:pointer}
+.ppl-confirm:hover{filter:brightness(1.12)}
+.ppl-confirm:disabled{opacity:.6;cursor:wait}
+.ppl-checkout :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ppl-order-refs{margin-top:16px}
+@media(max-width:720px){
+ .ppl-checkout-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .ppl-checkout-product{display:none}
+ .ppl-checkout-summary{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #303034;border-radius:12px;background:#141417;color:#fafafa;min-width:0}
+ .ppl-checkout-summary img{width:58px;height:66px;object-fit:cover;border-radius:8px;background:#202024}
+ .ppl-checkout-summary div{display:grid;gap:2px;min-width:0}
+ .ppl-checkout-summary span{font-size:13px;color:#a1a1aa}
+ .ppl-checkout-summary b{font-size:14px;color:#00d5bc}
+ .ppl-checkout{padding:16px 0 36px}
+ .ppl-checkout h1{margin-bottom:14px}
+ .ppl-checkout-form{padding:16px;border-radius:14px}
+}
+
+html[data-ppl-theme="light"] .ppl-confirm{background:#087f70;color:#fff}
