@@ -34,7 +34,9 @@
 .sd-review:last-child {border-bottom:0}
 .sd-review header {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
 .sd-review header b {min-width:0;overflow-wrap:anywhere}
-.sd-review header span {flex-shrink:0;color:var(--flow-accent);letter-spacing:1px;white-space:nowrap;font-size:15px}
+.sd-review header .sd-rating {flex-shrink:0;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:var(--flow-accent)}
+.sd-rating-frog {display:block;width:17px;height:17px;background:currentColor;opacity:.24;-webkit-mask:url("assets/ppl-only-logo.svg") center/contain no-repeat;mask:url("assets/ppl-only-logo.svg") center/contain no-repeat}
+.sd-rating-frog.is-filled {opacity:1}
 .sd-review p {font-size:14px;line-height:1.5;color:#b9b9be;margin:6px 0 0;overflow-wrap:anywhere}
 .sd-portfolio-fallback {height:270px;display:flex;justify-content:center;align-items:center;background:#1b1b1e;border-radius:18px}
 .sd-portfolio-fallback img,.sd-portfolio-fallback svg {max-width:100%;height:100%;object-fit:contain}
@@ -47,3 +49,6 @@
   .skin-detail .sd-reviews {padding:18px;border-radius:20px}
   .sd-reviews h2 {font-size:22px}
 }
+
+/* Align the left card with the portfolio viewport, not its heading. */
+@media(min-width:721px){.skin-detail .ppl-portfolio-head h2{line-height:1.2}.skin-detail .flow-side{padding-top:calc(23px * 1.2 + 12px)}}

@@ -20,7 +20,7 @@
  const image=p=>p.render?'<img src="'+esc(p.render)+'" alt="Пример работы автора '+esc(p.author)+'">':(window.skinArt?.(p.id,0,0)||'');
  function reviewMarkup(p){
   const reviews=[...(read()[p.id]||[]),...(demos[p.id]||[['PixelFox',5,'Аккуратный образ и интересные детали.']])];
-  return reviews.map(([a,s,b])=>'<article class="sd-review"><header><b>'+esc(a)+'</b><span aria-label="Оценка '+esc(s)+' из 5">'+'★'.repeat(Number(s))+'☆'.repeat(5-Number(s))+'</span></header><p>'+esc(b)+'</p></article>').join('');
+  return reviews.map(([a,s,b])=>'<article class="sd-review"><header><b>'+esc(a)+'</b><span class="sd-rating" role="img" aria-label="Оценка '+esc(s)+' из 5">'+Array.from({length:5},(_,i)=>'<span class="sd-rating-frog'+(i<Number(s)?' is-filled':'')+'" aria-hidden="true"></span>').join('')+'</span></header><p>'+esc(b)+'</p></article>').join('');
  }
  window.showSkinDetail=function(main,p){
   if(!main||!p)return;

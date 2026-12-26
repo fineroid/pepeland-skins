@@ -28,3 +28,9 @@
   .ppl-checkout-form {padding:16px;border-radius:20px;gap:12px}
   .ppl-checkout-form textarea {min-height:85px}
 }
+
+/* Minecraft model faces help recognize the arm shape. */
+.ppl-model-options label {display:grid;grid-template-columns:auto 40px minmax(0,1fr);align-items:center;gap:10px;min-height:60px;flex:0 1 auto}
+.ppl-model-head {display:block;width:40px;height:40px;image-rendering:pixelated;border-radius:4px}
+.ppl-model-options label:focus-within {outline:2px solid #00d5bc;outline-offset:3px}
+@media(max-width:420px){.ppl-model-options label{grid-template-columns:auto 32px minmax(0,1fr);gap:7px;padding:8px;min-height:50px}.ppl-model-head{width:32px;height:32px}}
