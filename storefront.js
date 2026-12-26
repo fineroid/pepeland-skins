@@ -32,10 +32,21 @@ function art(p,variant=0){
 }
 
 function product(p){return '<article class="product" data-card="'+esc(p.id)+'"><div class="art">'+art(p)+'</div><div class="product-info"><h3>'+esc(p.name)+'</h3><div class="bottom"><span class="price">'+(p.price===0?'Бесплатно':p.currency==='₽'?'<span data-rub-price="'+esc(p.price)+'">'+esc(window.pplMoney(p.price))+'</span>':esc(p.price)+' '+esc(p.currency))+'</span><button type="button" class="icon-btn arrow" data-open="'+esc(p.id)+'" aria-label="Открыть '+esc(p.name)+'">'+icon('arrow')+'</button></div></div></article>'}
+const categories={
+ suit:{title:'Костюмы',type:'suit',description:'Готовые образы для персонажа'},
+ band:{title:'Повязки',type:'band',description:'Бесплатные аксессуары'}
+};
+function categoryCard(type){
+ const category=categories[type],items=window.products.filter(p=>p.type===type),example=items[0];
+ return '<a class="ppl-category-card" href="#category/'+type+'" aria-label="'+esc(category.title)+' — '+items.length+' товара"><div class="ppl-category-art">'+art(example)+'</div><div class="ppl-category-label"><h2>'+esc(category.title)+'</h2><p>'+esc(category.description)+'</p><span class="ppl-category-link">Открыть категорию '+icon('arrow')+'</span></div></a>';
+}
 function render(){
- document.body.classList.toggle('show-catalog-wave',route==='home');
- document.querySelectorAll('[data-section]').forEach(a=>{if(a.dataset.section===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- main.innerHTML=route==='orders'?window.shop.ordersMarkup():'<div class="catalog ppl-products" aria-label="Товары">'+window.products.map(product).join('')+'</div>';
+ const category=route.startsWith('category/')?categories[route.split('/')[1]]:null;
+ document.body.classList.toggle('show-catalog-wave',route!=='orders');
+ document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(route==='orders'?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(route==='orders')main.innerHTML=window.shop.ordersMarkup();
+ else if(category)main.innerHTML='<div class="ppl-category-heading"><a href="#home" class="ppl-back-category">← Все товары</a><h1>'+esc(category.title)+'</h1></div><div class="catalog ppl-products" aria-label="'+esc(category.title)+'">'+window.products.filter(p=>p.type===category.type).map(product).join('')+'</div>';
+ else main.innerHTML='<div class="catalog ppl-products ppl-catalog-home" aria-label="Товары">'+window.products.filter(p=>p.type==='skin').map(product).join('')+categoryCard('suit')+categoryCard('band')+'</div>';
  syncAccount();
 }
 function syncAccount(){
@@ -45,7 +56,7 @@ function syncAccount(){
  document.getElementById('avatar').innerHTML=window.skinHead(window.shop.equipped()||'gamdav');
 }
 function handleRoute(){
- let next=location.hash.slice(1)||'home';if(!['home','orders'].includes(next)){next='home';history.replaceState(null,'','#home')}
+ let next=location.hash.slice(1)||'home';if(!['home','orders','category/suit','category/band'].includes(next)){next='home';history.replaceState(null,'','#home')}
  if(next!==route){window.shop.close();route=next;render();window.scrollTo(0,0)}else render();
 }
 document.addEventListener('click',e=>{
@@ -53,6 +64,11 @@ document.addEventListener('click',e=>{
  const order=e.target.closest('[data-order-open]');if(order){window.shop.openOrder(Number(order.dataset.orderOpen));return}
  const card=e.target.closest('[data-card]');if(card)window.shop.open(card.dataset.card);
 });
+const header=document.querySelector('.ppl-site-header');
+function measureHeader(){document.documentElement.style.setProperty('--ppl-header-height',Math.ceil(header.getBoundingClientRect().height)+'px')}
+measureHeader();
+if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);
+else window.addEventListener('resize',measureHeader);
 window.addEventListener('hashchange',handleRoute);
 window.addEventListener('shopchange',()=>{if(route==='orders')render();else syncAccount()});
 handleRoute();
