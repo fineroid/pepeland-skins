@@ -12,7 +12,7 @@
     'В очереди':square(dark),
     'В работе':triangle(teal),
     'Проверка':triangle(dark),
-    'Предпросмотр':triangle(soft),
+    'Предпросмотр':square(teal),
     'Выдан':octagon(teal)
   };
   window.pplOrderStage=function(status){

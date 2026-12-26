@@ -23,8 +23,8 @@
 .od-panel p,.od-panel li{font-size:14px;line-height:1.55}
 .od-muted{color:#b9b9be;margin:12px 0}
 .od-current-stage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin:16px 0 8px;min-width:0}
-.od-current-stage .ppl-order-sign{width:78px;height:78px}
-.od-current-stage strong{color:#f4fffe;font:750 22px/1.3 Manrope,Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.od-current-stage .ppl-order-sign{width:116px;height:116px}
+.od-current-stage strong{color:#f4fffe;font:750 24px/1.3 Manrope,Inter,system-ui,sans-serif;overflow-wrap:anywhere}
 .od-tracking>.od-muted{text-align:center}
 .od-status{display:inline-flex;align-items:center;gap:7px}
 .od-status .ppl-order-sign{width:24px;height:24px}
@@ -70,7 +70,7 @@
   .od-chat-head,.od-messages,.od-composer{padding:12px 14px}
   .od-chat-head{flex-wrap:wrap}
   .od-chat-head .od-secondary{font-size:12px;min-height:36px}
-  .od-current-stage .ppl-order-sign{width:64px;height:64px}
-  .od-current-stage strong{font-size:20px}
+  .od-current-stage .ppl-order-sign{width:90px;height:90px}
+  .od-current-stage strong{font-size:22px}
 }
 @media(max-width:390px){.od-page-head{align-items:flex-start;flex-direction:column}.od-composer{grid-template-columns:minmax(0,1fr)}.od-composer button{justify-self:end}}
