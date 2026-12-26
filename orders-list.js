@@ -2,16 +2,18 @@
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  // Road-sign symbols for all supported order stages. Keep status text visible.
-  const teal='#00d5bc', dark='#10212a', white='#f4fffe';
-  const square='<rect x="4" y="4" width="56" height="56" rx="8" fill="'+teal+'" stroke="'+white+'" stroke-width="2"/>';
+  // Simple road-sign silhouettes: no inner pictograms or lettering.
+  const teal='#00d5bc', soft='#73e6d5', dark='#12332f';
+  const square=fill=>'<rect x="7" y="7" width="50" height="50" rx="3" fill="'+fill+'" stroke="'+teal+'" stroke-width="4"/>';
+  const triangle=fill=>'<path d="M32 6 59 56H5Z" fill="'+fill+'" stroke="'+teal+'" stroke-width="4" stroke-linejoin="round"/>';
+  const octagon=fill=>'<path d="M21 5H43L59 21V43L43 59H21L5 43V21Z" fill="'+fill+'" stroke="'+teal+'" stroke-width="4" stroke-linejoin="round"/>';
   const signs={
-    'Оформлен':square+'<path d="M32 29v17M32 18v2" stroke="'+dark+'" stroke-width="6" stroke-linecap="round"/>',
-    'В очереди':'<path d="M32 4 60 32 32 60 4 32Z" fill="'+teal+'" stroke="'+white+'" stroke-width="2" stroke-linejoin="round"/><rect x="22" y="13" width="20" height="38" rx="6" fill="'+dark+'"/><circle cx="32" cy="21" r="4" fill="'+white+'"/><circle cx="32" cy="32" r="4" fill="'+teal+'"/><circle cx="32" cy="43" r="4" fill="'+white+'"/>',
-    'В работе':'<path d="M32 5 61 57H3Z" fill="'+white+'" stroke="'+teal+'" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="23" r="4" fill="'+dark+'"/><path d="m31 29-8 9 10 5 5 9m-6-22 8 4 6 12m-13-3-7 9M46 35l5 13m-9 5h12" fill="none" stroke="'+dark+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-    'Проверка':'<path d="M32 4 60 32 32 60 4 32Z" fill="'+white+'" stroke="'+teal+'" stroke-width="4" stroke-linejoin="round"/><path d="m20 32 8 8 16-17" stroke="'+dark+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    'Предпросмотр':square+'<path d="M12 32c10-15 30-15 40 0-10 15-30 15-40 0Z" fill="'+white+'" stroke="'+dark+'" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="'+dark+'"/><circle cx="29" cy="29" r="2" fill="'+white+'"/>',
-    'Выдан':'<path d="M21 4h22l17 17v22L43 60H21L4 43V21Z" fill="'+teal+'" stroke="'+white+'" stroke-width="3" stroke-linejoin="round"/><text x="32" y="38" fill="'+dark+'" font-family="Arial, sans-serif" font-weight="800" text-anchor="middle" font-size="16">STOP</text>'
+    'Оформлен':square(soft),
+    'В очереди':square(dark),
+    'В работе':triangle(teal),
+    'Проверка':triangle(dark),
+    'Предпросмотр':triangle(soft),
+    'Выдан':octagon(teal)
   };
   window.pplOrderStage=function(status){
     const value=String(status||'').replace(/\s*\(демо\)\s*$/i,'');
@@ -29,7 +31,7 @@
       return '<a class="ppl-tile ppl-order-tile" href="#order/'+encodeURIComponent(o.key)+'" aria-label="'+esc((o.demo?'Демонстрационный заказ':'Заказ № '+o.number)+' · '+p.name+' · '+status)+'">'+
         '<span class="ppl-tile-light" aria-hidden="true"></span>'+render+
         '<span class="ppl-order-tile-top"><span class="ppl-order-tile-kicker">'+(o.demo?'Пример · Заказ № ':'Заказ № ')+esc(o.number)+'</span><span class="ppl-order-tile-name">'+esc(p.name)+'</span></span>'+
-        '<span class="ppl-order-tile-status">'+stage.icon+esc(status)+'</span></a>';
+        '<span class="ppl-order-tile-status">'+stage.icon+'<span class="ppl-order-tile-status-label">'+esc(status)+'</span></span></a>';
     }).join('');
     main.innerHTML='<section class="ppl-orders-page" aria-label="Мои заказы">'+
       (validOrders.some(o=>o.demo)?'<p class="ppl-orders-demo-note">Пока заказов нет. Ниже демонстрационный пример: можно посмотреть, как будет работать заказ.</p>':'')+
