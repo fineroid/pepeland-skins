@@ -41,9 +41,11 @@ function categoryCard(type){
 }
 function render(){
  const parts=route.split('/'),category=parts[0]==='category'?categories[parts[1]]:null;
+ const inOrders=route==='orders'||parts[0]==='order';
+ const activeOrder=parts[0]==='order'?window.shop.getOrder(parts[1]):null;
  const item=['product','checkout'].includes(parts[0])?window.products.find(p=>p.id===parts[1]&&p.type==='skin'):null;
- document.body.classList.toggle('show-catalog-wave',route!=='orders');
- document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(route==='orders'?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.body.classList.toggle('show-catalog-wave',!inOrders);
+ document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(inOrders?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(item){
    main.innerHTML='';
    if(parts[0]==='product')window.showSkinDetail(main,item);
@@ -53,7 +55,10 @@ function render(){
    retainedTile=null;
    const content=main.querySelector('.skin-flow .flow-content');
    if(content){content.classList.add('flow-enter');}
- }else if(route==='orders')main.innerHTML=window.shop.ordersMarkup();
+ }else if(activeOrder){
+   retainedTile=null;
+   window.showOrderDetail(main,activeOrder,parts[2]==='manager');
+ }else if(route==='orders')window.showOrdersList(main,window.shop.getOrders());
  else if(category)main.innerHTML='<div class="ppl-category-heading"><a href="#home" class="ppl-back-category">← Все товары</a><h1>'+esc(category.title)+'</h1></div><div class="catalog ppl-products ppl-category-products" aria-label="'+esc(category.title)+'">'+window.products.filter(p=>p.type===category.type).map(product).join('')+'</div>';
  else main.innerHTML='<div class="catalog ppl-products ppl-catalog-home" aria-label="Товары">'+window.products.filter(p=>p.type==='skin').map(product).join('')+categoryCard('suit')+categoryCard('band')+'</div>';
  syncAccount();
@@ -68,7 +73,8 @@ function handleRoute(){
  let next=location.hash.slice(1)||'home';
  const parts=next.split('/');
  const valid=['home','orders','category/suit','category/band'].includes(next)||
-   (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]));
+   (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]))||
+   (parts[0]==='order'&&(parts.length===2||(parts.length===3&&parts[2]==='manager'))&&!!window.shop.getOrder(parts[1]));
  if(!valid){next='home';history.replaceState(null,'','#home')}
  if(next!==route){
    const old=route.split('/');
@@ -82,7 +88,7 @@ function handleRoute(){
 }
 document.addEventListener('click',e=>{
  const account=e.target.closest('[data-shop]');if(account){if(['inventory','wallet','profile'].includes(account.dataset.shop))window.shop[account.dataset.shop]();return}
- const order=e.target.closest('[data-order-open]');if(order){window.shop.openOrder(Number(order.dataset.orderOpen));return}
+ const order=e.target.closest('[data-order-open]');if(order){window.shop.openOrder(order.dataset.orderOpen);return}
  const ready=e.target.closest('[data-open]');if(ready)window.shop.open(ready.dataset.open);
 });
 const header=document.querySelector('.ppl-site-header');
@@ -91,6 +97,6 @@ measureHeader();
 if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);
 else window.addEventListener('resize',measureHeader);
 window.addEventListener('hashchange',handleRoute);
-window.addEventListener('shopchange',()=>{if(route==='orders')render();else syncAccount()});
+window.addEventListener('shopchange',()=>{if(route==='orders'||route.startsWith('order/'))render();else syncAccount()});
 handleRoute();
 })();

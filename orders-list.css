@@ -1,0 +1,17 @@
+/* Orders use the catalogue's card surface, but have their own square proportion. */
+.ppl-orders-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.3vw,20px);align-items:start}
+.ppl-orders-demo-note {color:#b4b4bd;line-height:1.55;font-size:14px;margin:0 0 16px}
+.ppl-order-tile {aspect-ratio:1;border-radius:9%;display:block}
+.ppl-order-tile-render {position:absolute;width:125%;height:125%;max-width:none;object-fit:contain;right:-17%;top:3%;pointer-events:none;transition:transform .35s ease}
+.ppl-order-tile:hover .ppl-order-tile-render,.ppl-order-tile:focus-visible .ppl-order-tile-render {transform:scale(1.04)}
+.ppl-order-tile::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#141417c9 0%,#14141722 35%,transparent 55%,#090a0bd9 100%);z-index:0}
+.ppl-order-tile-top {position:absolute;z-index:1;left:8%;top:8%;right:6%;display:grid;gap:4px;pointer-events:none}
+.ppl-order-tile-kicker {font:500 5.3cqw/1.4 Inter,sans-serif;color:#c5c5ce}
+.ppl-order-tile-name {font:700 8cqw/1.15 Manrope,Inter,sans-serif;color:#fff;text-shadow:0 1px 5px #0006}
+.ppl-order-tile-status {position:absolute;bottom:8%;left:8%;z-index:2;display:inline-flex;align-items:center;gap:6px;border:1px solid #fff3;border-radius:100px;padding:5px 10px;background:#1a2224eb;font:600 clamp(11px,5.2cqw,14px)/1.3 Inter,sans-serif;color:#e3e3e5;white-space:nowrap;pointer-events:none}
+.ppl-order-tile-dot {width:8px;height:8px;flex-shrink:0;border-radius:50%;background:#ffcb76}
+.ppl-order-tile-status[data-status=preview] .ppl-order-tile-dot {background:#6eaaff}
+.ppl-order-tile-status[data-status=done] .ppl-order-tile-dot {background:#00d5bc}
+@media(max-width:800px){.ppl-orders-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(max-width:440px){.ppl-orders-grid{gap:9px}.ppl-order-tile-status{padding:4px 7px;gap:4px}.ppl-order-tile-dot{width:6px;height:6px}}
+@media(prefers-reduced-motion:reduce){.ppl-order-tile-render{transition:none}}

@@ -1,0 +1,79 @@
+/* Order workspace, styled to match the skin detail and checkout pages. */
+.od-page{padding-bottom:32px}
+.od-page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px}
+.od-page-head h1{font:800 clamp(24px,3vw,34px)/1.2 Manrope,Inter,system-ui,sans-serif;margin:0;color:var(--text)}
+.od-page-head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.od-status{font-size:13px;font-weight:650;color:var(--flow-accent);background:#12332f;border:1px solid #24524d;border-radius:8px;padding:8px 11px;flex-shrink:0}
+.od-layout{display:grid;grid-template-columns:minmax(0,235px) minmax(0,1fr);align-items:start;gap:16px}
+.od-summary,.od-workspace{min-width:0}
+.od-workspace{display:grid;gap:14px}
+.od-card,.od-panel{border:1px solid #343437;border-radius:20px;background:#141417;color:#e8ebee;min-width:0}
+.od-card{overflow:hidden;padding:12px}
+.od-tile{position:relative;width:100%;aspect-ratio:1}
+.od-tile>.ppl-tile{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.od-card-fallback{height:100%;display:grid;place-items:center;background:#242428;border-radius:12px}
+.od-summary-text{padding:10px 4px 4px}
+.od-summary-text h2,.od-panel h2{margin:0;color:inherit;font:750 19px/1.3 Manrope,Inter,system-ui,sans-serif}
+.od-summary-text p{margin:4px 0 14px;font-size:13px;color:#b9b9be}
+.od-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.od-meta span{color:#b9b9be}
+.od-meta strong{font-weight:550;text-align:right}
+.od-panel{padding:20px}
+.od-panel h3{margin:16px 0 7px;font:700 15px/1.4 Inter,system-ui,sans-serif}
+.od-panel p,.od-panel li{font-size:14px;line-height:1.55}
+.od-muted{color:#b9b9be;margin:12px 0}
+.od-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;list-style:none;padding:0;margin:20px 0 12px}
+.od-timeline li{position:relative;display:flex;align-items:center;gap:8px;min-width:0}
+.od-step-dot{display:grid;place-items:center;background:#232327;border:1px solid #424247;border-radius:50%;width:32px;height:32px;color:#a1a1aa;font-size:13px;font-weight:700;flex:none}
+.od-step-label{font-size:13px;font-weight:650;overflow-wrap:anywhere;line-height:1.3;color:#b9b9be}
+.od-step-label small{display:block;color:#a1a1aa;font-size:11px;font-weight:400;margin-top:3px}
+.od-timeline .is-current .od-step-dot{border-color:var(--flow-accent);background:#12332f;color:var(--flow-accent)}
+.od-timeline .is-current .od-step-label{color:var(--flow-accent)}
+.od-timeline .is-done .od-step-dot{background:var(--flow-accent);border-color:var(--flow-accent);color:#082925}
+.od-primary,.od-secondary{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:9px;padding:10px 14px;min-height:40px;font:650 13px/1.4 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.od-primary{background:var(--flow-accent);border:1px solid transparent;color:#082925}
+.od-primary:hover{background:#4de3d0}
+.od-secondary{background:#202024;border:1px solid #3c3c42;color:#efeff1}
+.od-secondary:hover{border-color:var(--flow-accent)}
+.od-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.od-preview-art{height:190px;display:grid;place-items:center;background:#242a30;border-radius:12px;margin:14px 0}
+.od-preview-art svg,.od-preview-art img{height:100%;max-width:100%;object-fit:contain}
+.od-error{margin:8px 0 0;color:#ff9c9c}
+.od-error:empty{display:none}
+.od-revision-form{margin-top:14px;display:grid;gap:8px}
+.od-brief-text{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9d9dd}
+.od-brief ul{margin:0;padding-left:18px;overflow-wrap:anywhere}
+.od-chat{padding:0;overflow:hidden}
+.od-chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #343437;padding:16px 20px}
+.od-chat-person{display:flex;align-items:center;gap:10px;min-width:0}
+.od-chat-icon{width:37px;height:37px;display:grid;place-items:center;border:1px solid #24524d;border-radius:10px;background:#12332f;color:var(--flow-accent);font-weight:700;flex:none}
+.od-chat-head h2{font-size:17px}
+.od-chat-head p{font-size:12px;margin:2px 0 0;color:#b9b9be}
+.od-messages{background:#101012;min-height:188px;max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:16px 20px}
+.od-chat-info{align-self:center;max-width:90%;text-align:center;color:#a1a1aa;margin:2px 0 8px;font-size:12px!important}
+.od-bubble{align-self:flex-end;background:#173a35;color:#e8ebee;border:1px solid #27554e;border-radius:14px 14px 4px 14px;padding:9px 12px;max-width:85%;overflow-wrap:anywhere;min-width:80px}
+.od-bubble-incoming{align-self:flex-start;border-radius:14px 14px 14px 4px;background:#28282e;border-color:#39393f}
+.od-bubble-incoming span{text-align:left;color:#b9b9be}
+.od-bubble p{margin:0;white-space:pre-wrap}
+.od-bubble span{color:#b5cbc7;display:block;font-size:10px;text-align:right;margin-top:5px}
+.od-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:start;padding:14px 20px}
+.od-composer textarea,.od-revision-form textarea{width:100%;min-width:0;resize:vertical;border-radius:9px;border:1px solid #414147;color:#e8ebee;background:#101012;padding:10px 11px;font:400 14px/1.5 Inter,system-ui,sans-serif}
+.od-composer textarea{min-height:44px}
+.od-composer-note{grid-column:1/-1;color:#a1a1aa;font-size:12px!important;margin:0}
+.od-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:720px){
+  .od-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .od-card{display:grid;grid-template-columns:minmax(0,100px) minmax(0,1fr);gap:12px;align-items:center}
+  .od-summary-text{padding:0}
+  .od-summary-text h2{font-size:16px}
+  .od-summary-text p{margin-bottom:8px}
+  .od-panel{padding:15px}
+  .od-chat{padding:0}
+  .od-chat-head,.od-messages,.od-composer{padding:12px 14px}
+  .od-chat-head{flex-wrap:wrap}
+  .od-chat-head .od-secondary{font-size:12px;min-height:36px}
+  .od-timeline{gap:14px 8px}
+  .od-timeline li{align-items:flex-start;flex-direction:column;gap:6px}
+  .od-step-dot{width:28px;height:28px}
+}
+@media(max-width:390px){.od-page-head{align-items:flex-start;flex-direction:column}.od-composer{grid-template-columns:minmax(0,1fr)}.od-composer button{justify-self:end}}

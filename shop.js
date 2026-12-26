@@ -208,5 +208,45 @@
     try{localStorage.setItem(key,JSON.stringify(next));}catch{return false;}
     state=next;window.dispatchEvent(new Event('shopchange'));location.hash='orders';return true;
   }
-  window.shop={placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder:order,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
+
+  // The example stays separate from purchased demo orders and never changes the wallet.
+  const sampleOrder={id:'gamdav',variant:0,model:'Classic',brief:'Скин персонажа: бирюзовые рукава, рабочий комбинезон и выразительная маска.',status:'В работе (демо)',revisions:0,references:[],revisionText:''};
+  function orderRecord(key){
+    const value=String(key);
+    if(value==='demo')return sampleOrder;
+    if(!/^(0|[1-9]\\d*)$/.test(value))return null;
+    const i=Number(value);
+    return Number.isSafeInteger(i)?state.orders[i]||null:null;
+  }
+  function publicOrder(key){
+    const value=String(key),o=orderRecord(value);if(!o)return null;
+    const references=Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5).map(r=>({id:r.id,name:r.name,type:typeof r.type==='string'?r.type:'',size:Number.isFinite(r.size)?r.size:0,storage:r.storage==='idb'?'idb':'local'})):[];
+    return {key:value,number:value==='demo'?1:Number(value)+1,id:o.id,status:o.status,model:o.model,variant:o.variant,brief:o.brief,revisions:o.revisions,references,revisionText:o.revisionText||'',demo:value==='demo'};
+  }
+  function getOrders(){
+    return state.orders.length?state.orders.map((o,i)=>publicOrder(String(i))):[publicOrder('demo')];
+  }
+  function orderAction(key,action,text=''){
+    const value=String(key),o=orderRecord(value);if(!o)return false;
+    if(action==='preview'&&o.status==='В работе (демо)')o.status='Предпросмотр';
+    else if(action==='approve'&&o.status==='Предпросмотр'){
+      o.status='Выдан';
+      if(value!=='demo')add(o.id,o.variant,o.model,'order-'+value);
+    }else if(action==='revision'&&o.status==='Предпросмотр'&&o.revisions<2){
+      const revision=typeof text==='string'?text.trim().slice(0,800):'';
+      if(!revision)return false;
+      o.revisionText=revision;o.revisions++;o.status='В работе (демо)';
+    }else return false;
+    if(value==='demo')window.dispatchEvent(new Event('shopchange'));
+    else save();
+    return true;
+  }
+  function downloadOrder(key){
+    const o=orderRecord(key);return !!o&&o.status==='Выдан'&&downloadPNG(o);
+  }
+  function openOrder(key){
+    if(!orderRecord(key))return;
+    close();location.hash='order/'+encodeURIComponent(String(key));
+  }
+  window.shop={getOrders,getOrder:publicOrder,orderAction,downloadOrder,placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
 })();
