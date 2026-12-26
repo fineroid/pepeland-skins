@@ -73,7 +73,7 @@
     }
     current=ctx; root.onchange=null; root.scrollTop=0;
     root.innerHTML=`<header class="plshop-head"><h2 id="plshop-title">${esc(title)}</h2><button type="button" class="plshop-close" data-action="close" aria-label="Закрыть">×</button></header><div class="plshop-body">${body}</div>`;
-    root.onclick=handle; root.onsubmit=e=>{e.preventDefault();};
+    root.onclick=handle; root.onsubmit=submitReview;
     root.scrollTop=0; root.focus({preventScroll:true});
   }
   function close(){if(!overlay)return; overlay.remove();document.body.classList.remove('plshop-locked');overlay=null;root=null;document.removeEventListener('keydown',keys);lastFocus?.focus?.();window.dispatchEvent(new Event('shopclose'));}
@@ -99,10 +99,53 @@
       root.querySelector('[data-preview-note]').textContent=work?'Пример работы автора':'Условная модель для примерки';
     }
   }
+  const samples={
+    gamdav:{title:'Скелет в бирюзовом',description:'Скелет с бирюзовыми рукавами и коричневым рабочим комбинезоном.'},
+    finner:{title:'Белое золото',description:'Белый образ с золотой отделкой на шлеме, груди и манжетах.'},
+    mabron:{title:'Бело-фиолетовый дуэт',description:'Два образа в белой и фиолетовой палитре с контрастными деталями.'}
+  };
+  const demoReviews={
+    gamdav:[['ЛисийКуб','5','Скин хорошо читается даже издалека. Особенно понравилась проработка капюшона и бирюзовые детали.']],
+    finner:[['MikaCraft','5','На модели Slim рукава выглядят аккуратно, цвета совпали с ожиданиями.']],
+    suit:[['StoneFox','4','У костюма выразительный силуэт. Хотелось бы вариант с более тёмными перчатками.']],
+    band:[['ТихийГость','5','Повязка отлично дополнила образ.']]
+  };
+  const itemReviewKey='pepeland-item-reviews-v1';
+  let itemReviews={};
+  try{
+    const saved=JSON.parse(localStorage.getItem(itemReviewKey)||'{}');
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved))for(const p of products){
+      if(Array.isArray(saved[p.id])) itemReviews[p.id]=saved[p.id].filter(r=>Array.isArray(r)&&r.length===3&&typeof r[0]==='string'&&/^[1-5]$/.test(String(r[1]))&&typeof r[2]==='string').slice(0,100).map(([name,stars,body])=>[name.slice(0,32),String(stars),body.slice(0,500)]);
+    }
+  }catch{}
+  function infoContent(p,panel){
+    if(panel==='portfolio'){
+      const sample=samples[p.id];
+      return `<article class="ppl-work-sample"><div class="ppl-work-thumb">${p.render?'<img src="'+esc(encodeURI(p.render))+'" alt="Пример работы автора '+esc(p.author)+'">':art(p.id,0,0)}</div><div><h3>${esc(sample?.title||p.name)}</h3><p>${esc(sample?.description||p.description)}</p><p>Автор · ${esc(p.author)}</p></div></article>`;
+    }
+    const reviews=(itemReviews[p.id]||[]).concat(demoReviews[p.id]||[]);
+    return `<p class="plshop-muted">Демонстрационные отзывы. Реальные отзывы пока не подключены.</p>${reviews.length?reviews.map(([author,stars,body])=>`<article class="ppl-card-review"><div class="ppl-card-review-head"><b>${esc(author)}</b><span aria-label="Оценка ${esc(stars)} из 5">${'★'.repeat(Number(stars))}${'☆'.repeat(5-Number(stars))}</span></div><p>${esc(body)}</p></article>`).join(''):'<p class="plshop-muted">Отзывов пока нет.</p>'}<form class="ppl-review-form" id="ppl-item-review-form"><label>Псевдоним<input name="name" required maxlength="32" autocomplete="off"></label><label>Оценка<select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} из 5</option>`).join('')}</select></label><label>Отзыв<textarea name="body" required maxlength="500" placeholder="Напишите отзыв"></textarea></label><button type="submit" class="plshop-btn">Сохранить демоотзыв</button><p class="plshop-muted" role="status">Отзыв сохраняется только на этом устройстве.</p></form>`;
+  }
+  function cardInfo(p){
+    return `<section class="ppl-card-extra" aria-label="Информация о товаре"><div class="ppl-card-tabs" role="group" aria-label="Информация о товаре"><button type="button" data-action="info-tab" data-panel="portfolio" aria-pressed="true">${p.type==='skin'?'Портфолио':'Примеры'}</button><button type="button" data-action="info-tab" data-panel="reviews" aria-pressed="false">Отзывы</button></div><div data-info-content>${infoContent(p,'portfolio')}</div></section>`;
+  }
+  function selectInfo(panel){
+    if(!['portfolio','reviews'].includes(panel)||current.view!=='card')return;
+    current.infoPanel=panel;root.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===panel)));
+    root.querySelector('[data-info-content]').innerHTML=infoContent(product(current.id),panel);
+  }
+  function submitReview(e){
+    e.preventDefault();if(e.target.id!=='ppl-item-review-form'||current.view!=='card')return;
+    const data=new FormData(e.target),author=String(data.get('name')||'').trim(),body=String(data.get('body')||'').trim(),stars=String(data.get('stars'));
+    if(!author||!body||!/^[1-5]$/.test(stars))return;
+    itemReviews[current.id]=[[author.slice(0,32),stars,body.slice(0,500)],...(itemReviews[current.id]||[])].slice(0,100);
+    try{localStorage.setItem(itemReviewKey,JSON.stringify(itemReviews))}catch{}
+    selectInfo('reviews');root.querySelector('[data-panel="reviews"]')?.focus({preventScroll:true});
+  }
   function card(id,angle=0,variant=0,model='Classic',values={}){
     const p=product(id); if(!p)return;
     const owned=state.items.some(i=>i.id===id), work=p.type==='skin'&&!!p.render;
-    show(p.name,`<div class="plshop-card"><div class="plshop-visual" data-variant="${variant}"><div class="plshop-stage ${work?'plshop-work-stage':''}" id="plshop-art" data-product="${id}">${work?workImage(p):art(id,angle,variant,model)}</div><div class="plshop-rotate" ${work?'hidden':''}>${btn('‹','rotate','data-dir="-45" aria-label="Повернуть влево"')}<span data-angle aria-live="polite">${angle}°</span>${btn('›','rotate','data-dir="45" aria-label="Повернуть вправо"')}</div>${p.type==='skin'?`<div class="plshop-preview-switch">${btn('Примерить на модели','toggle-preview')}<span data-preview-note aria-live="polite">${work?'Пример работы автора':'Условная модель для примерки'}</span></div>`:''}</div><div class="plshop-details"><p class="plshop-muted">${p.type==='skin'?'Автор · '+esc(p.author)+' · Скин на заказ':esc(p.author)}</p><p>${esc(p.description)}</p><p class="plshop-price">${p.price?(p.currency==='₽'?'<span data-rub-price="'+p.price+'">'+esc(window.pplMoney(p.price))+'</span>':money(p.price)+' '+p.currency):'Бесплатно'}</p>${p.type!=='band'?`<label>Оттенок <select data-field="variant">${shades.map((v,i)=>`<option value="${i}" ${i===Number(variant)?'selected':''}>${v}</option>`).join('')}</select></label>`:''}${p.type==='skin'?`<label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div></div><div class="plshop-actions plshop-footer">${p.type==='skin'?btn('Оформить заказ','brief','',true):owned?btn('В инвентарь','inventory','',true):btn(p.type==='band'?'Получить бесплатно':'Купить за токены','buy','',true)}${btn('Закрыть','close')}</div>`,{view:'card',id,angle,variant,model,preview:work?'work':'model',briefText:values.briefText||''});
+    show(p.name,`<div class="plshop-card"><div class="plshop-visual" data-variant="${variant}"><div class="plshop-stage ${work?'plshop-work-stage':''}" id="plshop-art" data-product="${id}">${work?workImage(p):art(id,angle,variant,model)}</div><div class="plshop-rotate" ${work?'hidden':''}>${btn('‹','rotate','data-dir="-45" aria-label="Повернуть влево"')}<span data-angle aria-live="polite">${angle}°</span>${btn('›','rotate','data-dir="45" aria-label="Повернуть вправо"')}</div>${p.type==='skin'?`<div class="plshop-preview-switch">${btn('Примерить на модели','toggle-preview')}<span data-preview-note aria-live="polite">${work?'Пример работы автора':'Условная модель для примерки'}</span></div>`:''}</div><div class="plshop-details"><p class="plshop-muted">${p.type==='skin'?'Автор · '+esc(p.author)+' · Скин на заказ':esc(p.author)}</p><p>${esc(p.description)}</p><p class="plshop-price">${p.price?(p.currency==='₽'?'<span data-rub-price="'+p.price+'">'+esc(window.pplMoney(p.price))+'</span>':money(p.price)+' '+p.currency):'Бесплатно'}</p>${p.type!=='band'?`<label>Оттенок <select data-field="variant">${shades.map((v,i)=>`<option value="${i}" ${i===Number(variant)?'selected':''}>${v}</option>`).join('')}</select></label>`:''}${p.type==='skin'?`<label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div></div><div class="plshop-actions plshop-footer">${p.type==='skin'?btn('Оформить заказ','brief','',true):owned?btn('В инвентарь','inventory','',true):btn(p.type==='band'?'Получить бесплатно':'Купить за токены','buy','',true)}${btn('Закрыть','close')}</div>${cardInfo(p)}`,{view:'card',id,angle,variant,model,preview:work?'work':'model',briefText:values.briefText||''});
     root.onchange=e=>{
       if(e.target.dataset.field==='variant'){current.variant=Number(e.target.value);current.preview='model';updateArt();}
       if(e.target.dataset.field==='model'){current.model=e.target.value;current.preview='model';updateArt();}
@@ -114,9 +157,11 @@
   function review(id,variant,model,briefText,angle=0){
     show('Согласование ТЗ',`<p><b>${esc(name(id))}</b></p><p class="plshop-quote">${esc(briefText)}</p><ul><li>Оттенок — ${shadeLabel(variant)}</li><li>Модель — ${esc(model)}</li><li>Слот — доступен (демо)</li><li>Цена — <span data-rub-price="700">${esc(window.pplMoney(700))}</span></li><li>Срок — 3 дня (демо)</li><li>Правки — до 2 по согласованному ТЗ</li></ul><p class="plshop-muted">Оплата демонстрационная. Реальных списаний и заявок нет.</p><div class="plshop-actions">${btn('Подтвердить демооплату','pay','',true)}${btn('Изменить бриф','edit-brief')}</div>`,{view:'review',id,variant,model,briefText,angle});
   }
-  function orders(){
-    show('Мои заказы',state.orders.length?state.orders.map((o,i)=>`<article class="plshop-row"><div><b>${esc(name(o.id))}</b><p class="plshop-muted">№ ${i+1} · ${esc(o.status)}</p></div>${btn('Открыть','order',`data-index="${i}"`)}</article>`).join(''):'<p class="plshop-muted">Заказов пока нет. Выберите автора в каталоге.</p>',{view:'orders'});
+  function ordersMarkup(){
+    if(!state.orders.length)return '<section class="ppl-empty-orders"><h2>Пока нет заказов</h2><p>Выберите скин в каталоге и оформите первый заказ.</p><a class="action" href="#home">Перейти к товарам</a></section>';
+    return '<div class="ppl-orders-list">'+state.orders.map((o,i)=>`<article class="ppl-order-card"><div class="ppl-order-art">${art(o.id,0,o.variant,o.model)}</div><div class="ppl-order-text"><b>${esc(name(o.id))}</b><p>Заказ № ${i+1} · ${esc(o.status)}</p></div><button type="button" class="action" data-order-open="${i}">Открыть</button></article>`).join('')+'</div>';
   }
+  function orders(){close();if(location.hash!=='#orders')location.hash='orders';else window.dispatchEvent(new Event('shopchange'));}
   function order(i){
     const o=state.orders[i];if(!o)return;
     const ready=o.status==='Выдан';
@@ -141,6 +186,7 @@
     const b=e.target.closest('[data-action]');if(!b)return;
     const a=b.dataset.action, c=current;
     if(a==='close')close();
+    else if(a==='info-tab')selectInfo(b.dataset.panel);
     else if(a==='toggle-preview'){c.preview=c.preview==='work'?'model':'work';updateArt();}
     else if(a==='rotate'){c.angle=(c.angle+Number(b.dataset.dir)+360)%360;updateArt();}
     else if(a==='brief')brief(c.id,c.variant,c.model,{briefText:c.briefText,angle:c.angle});
@@ -163,5 +209,5 @@
     else if(a==='item-download'){const it=state.items[Number(b.dataset.index)];if(!it)return;inventory(downloadPNG(it)?'PNG подготовлен. Загрузите файл в настройках профиля Minecraft и выберите согласованную модель Classic или Slim.':'Не удалось подготовить PNG.');}
     else if(a==='download'){const o=state.orders[c.index];if(!downloadPNG(o)){show('PNG недоступен','<p>Не удалось подготовить изображение.</p>');return;}show('Получение PNG','<p>PNG подготовлен для скачивания. Для установки скина откройте настройки профиля Minecraft и загрузите файл. Выберите согласованную модель Classic или Slim.</p>'+btn('К заказам','orders'),{view:'orders'});}
   }
-  window.shop={open:card,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
+  window.shop={open:card,openOrder:order,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
 })();
