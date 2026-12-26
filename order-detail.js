@@ -3,7 +3,6 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const CHAT_KEY = 'ppl-order-chats-v1';
   const draftKey = key => CHAT_KEY + ':draft:' + key;
-  const stages = ['Оформлен','В очереди','В работе','Проверка','Предпросмотр','Выдан'];
   const artistName = order => (window.products||[]).find(p=>p.id===order.id)?.author || 'Скинмейкер';
   const indexFor = status => status === 'Выдан' ? 2 : status === 'Предпросмотр' ? 1 : 0;
   const routeFor = order => '#order/' + encodeURIComponent(order.key);
@@ -87,13 +86,9 @@
       field.focus();
     });
   }
-  function timeline(order) {
-    const active=[2,4,5][indexFor(order.status)];
-    return '<ol class="od-timeline" aria-label="Этапы заказа">'+stages.map((s,i)=>
-      '<li class="'+(i===active?'is-current':i<active?'is-done':'is-future')+'" '+(i===active?'aria-current="step"':'')+'>'+
-      '<span class="od-step-dot" aria-hidden="true">'+(i<active?'✓':i+1)+'</span><span class="od-step-label">'+esc(s)+
-      '<small>'+(i<active?'Завершено':i===active?'Текущий этап':'Впереди')+'</small></span></li>'
-    ).join('')+'</ol>';
+  function currentStatus(order) {
+    const stage=window.pplOrderStage(order.status);
+    return '<div class="od-current-stage" aria-label="Текущий этап: '+esc(stage.label)+'">'+stage.icon+'<strong>'+esc(stage.label)+'</strong></div>';
   }
   function actions(order) {
     const active=indexFor(order.status), remaining=Math.max(0,2-(Number(order.revisions)||0));
@@ -111,8 +106,8 @@
   }
   function orderMarkup(order) {
     const refs=Array.isArray(order.references)?order.references:[];
-    return '<section class="od-panel od-tracking"><h2>Статус заказа</h2>'+timeline(order)+
-      '<p class="od-muted">Этапы показаны для демонстрации процесса заказа.</p>'+actions(order)+'<p class="od-error" role="status"></p></section>'+
+    return '<section class="od-panel od-tracking"><h2>Статус заказа</h2>'+currentStatus(order)+
+      '<p class="od-muted">Демонстрационный статус.</p>'+actions(order)+'<p class="od-error" role="status"></p></section>'+
       '<section class="od-panel od-brief"><h2>Техническое задание</h2><p class="od-brief-text">'+esc(order.brief||'Описание не указано.')+'</p>'+(order.revisionText?'<h3>Последняя правка</h3><p class="od-brief-text">'+esc(order.revisionText)+'</p>':'')+
       (refs.length?'<h3>Референсы</h3><ul>'+refs.map(r=>'<li>'+esc(r&&r.name?r.name:'Файл')+'</li>').join('')+'</ul>':'')+'</section>';
   }
@@ -122,7 +117,7 @@
     main.innerHTML='<section class="skin-flow od-page" aria-label="'+esc(titleFor(order))+'">'+
       '<a class="flow-back" href="'+(manager?routeFor(order):'#orders')+'">← '+(manager?'Назад к заказу':'Все заказы')+'</a>'+
       '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1><p>'+esc(product?.name||'Скин на заказ')+'</p></div>'+
-      '<span class="od-status">'+esc(order.status||'В работе (демо)')+'</span></header>'+
+      (manager?'<span class="od-status">'+window.pplOrderStage(order.status).icon+esc(window.pplOrderStage(order.status).label)+'</span>':'')+'</header>'+
       '<div class="od-layout">'+summary(order,product)+'<div class="od-workspace">'+(manager?'':orderMarkup(order))+chatMarkup(order,manager)+'</div></div></section>';
     const root=main.querySelector('.od-page');
     bindChat(root,order,manager);
