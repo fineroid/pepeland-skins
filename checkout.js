@@ -84,26 +84,7 @@
       <div class="flow-content"><form class="ppl-checkout-form flow-panel">
       <h1>Оформление заказа</h1>
       <h2>Параметры скина</h2><fieldset><legend>Модель рук</legend>
-      <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked><svg class="ppl-model-head" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
-  <path fill="#b98559" d="M0 0h8v8H0z"/>
-  <path fill="#563728" d="M0 0h8v2H0zM0 2h1v3H0zM7 2h1v3H7zM1 2h1v1H1zM6 2h1v1H6z"/>
-  <path fill="#704a34" d="M2 0h3v1H2zM5 1h2v1H5z"/>
-  <path fill="#d5aa7d" d="M2 2h4v2H2zM1 5h2v1H1zM5 5h2v1H5z"/>
-  <path fill="#ececec" d="M1 4h2v1H1zM5 4h2v1H5z"/>
-  <path fill="#505bad" d="M2 4h1v1H2zM5 4h1v1H5z"/>
-  <path fill="#a16b46" d="M3 5h2v1H3z"/>
-  <path fill="#513527" d="M2 6h1v1H2zM5 6h1v1H5zM2 7h4v1H2z"/>
-  <path fill="#986040" d="M3 6h2v1H3z"/>
-</svg><span>Классические</span></label><label><input type="radio" name="model" value="Slim"><svg class="ppl-model-head" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
-  <path fill="#d6aa83" d="M0 0h8v8H0z"/>
-  <path fill="#bd6634" d="M0 0h8v2H0zM0 2h2v1H0zM0 3h1v5H0zM6 2h2v2H6zM7 4h1v4H7z"/>
-  <path fill="#e69a54" d="M1 0h4v1H1zM2 1h4v1H2zM4 2h2v1H4zM5 3h1v1H5zM7 2h1v1H7z"/>
-  <path fill="#ebc69e" d="M2 3h3v1H2zM1 5h2v1H1zM5 5h2v1H5z"/>
-  <path fill="#f3f0e2" d="M1 4h2v1H1zM5 4h2v1H5z"/>
-  <path fill="#517a38" d="M2 4h1v1H2zM5 4h1v1H5z"/>
-  <path fill="#bd8a65" d="M3 5h2v1H3z"/>
-  <path fill="#a97058" d="M3 6h2v1H3z"/>
-</svg><span>Тонкие</span></label></div></fieldset>
+      <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked><img class="ppl-model-head" src="assets/model-steve.png" alt=""><span>Классические</span></label><label><input type="radio" name="model" value="Slim"><img class="ppl-model-head" src="assets/model-alex.png" alt=""><span>Тонкие</span></label></div></fieldset>
       <label class="ppl-checkout-label">Описание<textarea name="brief" required maxlength="800" placeholder="Опишите цвета, детали и идею скина"></textarea></label>
       <div class="ppl-checkout-label">Референсы <span class="ppl-checkout-hint">Необязательно</span></div>
       <div class="ppl-drop"><input type="file" multiple accept="image/*,application/pdf" hidden><button type="button" class="ppl-file-button">Выбрать файлы</button><span>или перетащите сюда</span></div>
