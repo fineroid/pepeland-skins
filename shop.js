@@ -214,7 +214,7 @@
   function orderRecord(key){
     const value=String(key);
     if(value==='demo')return sampleOrder;
-    if(!/^(0|[1-9]\\d*)$/.test(value))return null;
+    if(!/^(0|[1-9]\d*)$/.test(value))return null;
     const i=Number(value);
     return Number.isSafeInteger(i)?state.orders[i]||null:null;
   }
@@ -224,7 +224,7 @@
     return {key:value,number:value==='demo'?1:Number(value)+1,id:o.id,status:o.status,model:o.model,variant:o.variant,brief:o.brief,revisions:o.revisions,references,revisionText:o.revisionText||'',demo:value==='demo'};
   }
   function getOrders(){
-    return state.orders.length?state.orders.map((o,i)=>publicOrder(String(i))):[publicOrder('demo')];
+    return state.orders.length?state.orders.map((o,i)=>publicOrder(String(i))).filter(Boolean):[publicOrder('demo')];
   }
   function orderAction(key,action,text=''){
     const value=String(key),o=orderRecord(value);if(!o)return false;

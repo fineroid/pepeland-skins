@@ -20,7 +20,8 @@
     return {label,icon};
   };
   window.showOrdersList=function(main,orders){
-    const cards=orders.map(o=>{
+    const validOrders=Array.isArray(orders)?orders.filter(o=>o&&typeof o==='object'):[];
+    const cards=validOrders.map(o=>{
       const p=window.products.find(item=>item.id===o.id);
       if(!p)return '';
       const stage=window.pplOrderStage(o.status),status=stage.label;
@@ -31,7 +32,7 @@
         '<span class="ppl-order-tile-status">'+stage.icon+esc(status)+'</span></a>';
     }).join('');
     main.innerHTML='<section class="ppl-orders-page" aria-label="Мои заказы">'+
-      (orders.some(o=>o.demo)?'<p class="ppl-orders-demo-note">Пока заказов нет. Ниже демонстрационный пример: можно посмотреть, как будет работать заказ.</p>':'')+
+      (validOrders.some(o=>o.demo)?'<p class="ppl-orders-demo-note">Пока заказов нет. Ниже демонстрационный пример: можно посмотреть, как будет работать заказ.</p>':'')+
       '<div class="ppl-orders-grid">'+cards+'</div></section>';
   };
 })();
