@@ -52,3 +52,16 @@
 
 /* Align the left card with the portfolio viewport, not its heading. */
 @media(min-width:721px){.skin-detail .ppl-portfolio-head h2{line-height:1.2}.skin-detail .flow-side{padding-top:calc(23px * 1.2 + 12px)}}
+
+/* Desktop product content: one shared column for the preview and reviews,
+   plus a dedicated thumbnail rail. Keep the existing mobile flow intact. */
+@media(min-width:721px){
+  .skin-detail .flow-content:has(.pf-layout){display:grid;grid-template-columns:minmax(0,1fr) 76px;column-gap:10px;row-gap:0}
+  .skin-detail .flow-content:has(.pf-layout) .portfolio-host,
+  .skin-detail .flow-content:has(.pf-layout) .ppl-portfolio,
+  .skin-detail .flow-content:has(.pf-layout) .pf-layout{display:contents}
+  .skin-detail .ppl-portfolio-head{grid-column:1/-1;grid-row:1}
+  .skin-detail .pf-view{grid-column:1;grid-row:2}
+  .skin-detail .pf-thumbs{grid-column:2;grid-row:2/4;align-self:start;position:sticky;top:calc(var(--ppl-header-height,68px) + 76px)}
+  .skin-detail .flow-content:has(.pf-layout) .sd-reviews{grid-column:1;grid-row:3;margin-top:16px}
+}
