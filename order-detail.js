@@ -99,30 +99,50 @@
       (remaining?'<button type="button" class="od-secondary" data-order-action="revision">Запросить правку</button>':'<small>Лимит правок исчерпан</small>')+
       '</div>'+(remaining?'<form class="od-revision-form" hidden><label for="od-revision">Что исправить по ТЗ?</label><textarea id="od-revision" name="revision" maxlength="800" required rows="3"></textarea><div class="od-actions"><button class="od-primary" type="submit">Отправить демозапрос</button><button type="button" class="od-secondary" data-order-action="cancel-revision">Отмена</button></div></form>':'');
   }
-  function summary(order,p) {
-    return '<aside class="od-summary"><div class="od-card"><div class="od-tile">'+(p && window.skinTile ? window.skinTile(p,true) : '<div class="od-card-fallback">'+esc(p?.name||'Скин')+'</div>')+'</div>'+
-      '<div class="od-summary-text"><h2>'+esc(p?.name||'Скин на заказ')+'</h2><p>'+esc(p?.author?'Автор · '+p.author:'Автор скина')+'</p>'+
-      '<div class="od-meta"><span>Модель</span><strong>'+(order.model==='Slim'?'Тонкие руки':'Классические руки')+'</strong><span>Правки</span><strong>'+Math.max(0,Math.min(2,Number(order.revisions)||0))+' из 2</strong></div></div></div></aside>';
+  const glyphs={
+    box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    sliders:'<path d="M4 7h16 M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>'
+  };
+  function glyph(name){
+    return '<svg class="od-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[name]+'</svg>';
+  }
+  function cardHead(icon,title){
+    return '<header class="od-card-head"><span class="od-card-icon">'+glyph(icon)+'</span><h2>'+title+'</h2></header>';
+  }
+  function priceFor(p){
+    if(p?.price===null || p?.price===undefined || p.price==='')return 'Не указана';
+    return String(p.price)+(p.currency?' '+String(p.currency):'');
+  }
+  function summary(order,p,manager=false){
+    const preview=indexFor(order.status)===1;
+    const actionPanel=manager||preview?'':'<div class="od-action-panel">'+actions(order)+'<p class="od-error" role="status"></p></div>';
+    return '<div class="od-cards"><section class="od-panel od-product">'+cardHead('box','Товар')+
+      '<div class="od-product-body"><div class="od-tile">'+(p?.render ? '<img src="'+esc(p.render)+'" alt="" class="od-product-render">' : '<div class="od-card-fallback">Скин</div>')+'</div>'+
+      '<div class="od-summary-text"><h3>'+esc(p?.name||'Скин на заказ')+'</h3></div></div>'+
+      '<div class="od-field od-price"><span>Стоимость</span><strong>'+esc(priceFor(p))+'</strong></div></section>'+
+      '<section class="od-panel od-tracking">'+cardHead('clock','Статус заказа')+currentStatus(order)+(preview?'':actionPanel)+'</section>'+
+      '<section class="od-panel od-parameters">'+cardHead('sliders','Параметры')+
+      '<div class="od-field"><span>Модель рук</span><strong>'+(order.model==='Slim'?'Тонкие руки':'Классические руки')+'</strong></div>'+
+      '<div class="od-field"><span>Правки</span><strong>'+Math.max(0,Math.min(2,Number(order.revisions)||0))+' из 2</strong></div></section></div>'+
+      (preview&&!manager?'<section class="od-panel od-action-panel" aria-label="Действия с заказом">'+actions(order)+'<p class="od-error" role="status"></p></section>':'');
   }
   function orderMarkup(order) {
-    const refs=Array.isArray(order.references)?order.references:[];
-    return '<section class="od-panel od-tracking"><h2>Статус заказа</h2>'+currentStatus(order)+
-      '<p class="od-muted">Демонстрационный статус.</p>'+actions(order)+'<p class="od-error" role="status"></p></section>'+
-      '<section class="od-panel od-brief"><h2>Техническое задание</h2><p class="od-brief-text">'+esc(order.brief||'Описание не указано.')+'</p>'+(order.revisionText?'<h3>Последняя правка</h3><p class="od-brief-text">'+esc(order.revisionText)+'</p>':'')+
-      (refs.length?'<h3>Референсы</h3><ul>'+refs.map(r=>'<li>'+esc(r&&r.name?r.name:'Файл')+'</li>').join('')+'</ul>':'')+'</section>';
+    return '<section class="od-panel od-brief"><h2>Техническое задание</h2><p class="od-brief-text">'+esc(order.brief||'Описание не указано.')+'</p>'+(order.revisionText?'<h3>Последняя правка</h3><p class="od-brief-text">'+esc(order.revisionText)+'</p>':'')+'</section>';
   }
   window.showOrderDetail=function(main,order,manager=false) {
     if(!main||!order)return;
     const product=(window.products||[]).find(p=>p.id===order.id);
     main.innerHTML='<section class="skin-flow od-page" aria-label="'+esc(titleFor(order))+'">'+
       '<a class="flow-back" href="'+(manager?routeFor(order):'#orders')+'">← '+(manager?'Назад к заказу':'Все заказы')+'</a>'+
-      '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1><p>'+esc(product?.name||'Скин на заказ')+'</p></div>'+
-      (manager?'<span class="od-status">'+window.pplOrderStage(order.status).icon+esc(window.pplOrderStage(order.status).label)+'</span>':'')+'</header>'+
-      '<div class="od-layout">'+summary(order,product)+'<div class="od-workspace">'+(manager?'':orderMarkup(order))+chatMarkup(order,manager)+'</div></div></section>';
+      '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1></div></header>'+
+      (manager?'<div class="od-manager-layout">'+summary(order,product,true)+'<div class="od-workspace">'+chatMarkup(order,true)+'</div></div>':
+        summary(order,product)+'<div class="od-workspace">'+orderMarkup(order)+chatMarkup(order,false)+'</div>')+'</section>';
     const root=main.querySelector('.od-page');
+    if(!manager && Array.isArray(order.references) && order.references.length)window.showOrderReferences?.(root.querySelector('.od-brief'),order.references);
     bindChat(root,order,manager);
     if(manager)return;
-    const track=root.querySelector('.od-tracking'), revision=track.querySelector('.od-revision-form'), status=track.querySelector('.od-error');
+    const track=root.querySelector('.od-action-panel'), revision=track.querySelector('.od-revision-form'), status=track.querySelector('.od-error');
     function act(action,text='') {
       if(!window.shop?.orderAction?.(String(order.key),action,text)){
         status.textContent='Не удалось изменить заказ.';

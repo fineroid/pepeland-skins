@@ -67,7 +67,22 @@
       readRef(ref).then(blob=>{
         if(!blob){row.append(' · Файл недоступен на этом устройстве');return;}
         const url=URL.createObjectURL(blob);
-        if(blob.type.startsWith('image/')){const img=document.createElement('img');img.src=url;img.alt='';row.prepend(img);}
+        if(blob.type.startsWith('image/')){
+          const preview=document.createElement('button');preview.type='button';preview.className='ppl-ref-preview';
+          preview.setAttribute('aria-label','Увеличить изображение '+ref.name);
+          const img=document.createElement('img');img.src=url;img.alt='';preview.append(img);row.prepend(preview);
+          preview.onclick=()=>{
+            const dialog=document.createElement('dialog');dialog.className='ppl-ref-dialog';
+            dialog.setAttribute('aria-label',ref.name);
+            const close=document.createElement('button');close.type='button';close.textContent='Закрыть';
+            const full=document.createElement('img');full.src=url;full.alt=ref.name;
+            dialog.append(close,full);section.append(dialog);
+            close.onclick=()=>dialog.close();
+            dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+            dialog.addEventListener('close',()=>{dialog.remove();if(preview.isConnected)preview.focus();},{once:true});
+            dialog.showModal();
+          };
+        }
         const link=document.createElement('a');link.href=url;link.download=ref.name;link.textContent='Скачать';row.append(link);
         const observer=new MutationObserver(()=>{if(!row.isConnected){URL.revokeObjectURL(url);observer.disconnect();}});
         observer.observe(document.body,{childList:true,subtree:true});
@@ -78,23 +93,25 @@
     if(!main||!p||p.type!=='skin')return;
     const files=[];let busy=false,committed=false;
     const urls=new Set();
-    main.innerHTML=`<section class="skin-flow ppl-checkout"><a class="flow-back" href="#product/${esc(p.id)}">← Назад к скину</a>
-      <div class="flow-grid"><aside class="flow-side"><div class="flow-card">${window.skinTile?window.skinTile(p,true):'<img alt="" src="'+esc(p.render)+'">'}</div>
-      <div class="flow-selected-note"><strong>Выбранный скин</strong><span>${esc(p.name)}</span></div></aside>
-      <div class="flow-content"><form class="ppl-checkout-form flow-panel">
-      <h1>Оформление заказа</h1>
-      <h2>Параметры скина</h2><fieldset><legend>Модель рук</legend>
-      <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked><img class="ppl-model-head" src="assets/model-steve.png" alt=""><span>Классические</span></label><label><input type="radio" name="model" value="Slim"><img class="ppl-model-head" src="assets/model-alex.png" alt=""><span>Тонкие</span></label></div></fieldset>
-      <label class="ppl-checkout-label">Описание<textarea name="brief" required maxlength="800" placeholder="Опишите цвета, детали и идею скина"></textarea></label>
+    const author=typeof p.author==='string'?p.author:(p.author?.name||p.author?.nickname||'');
+    main.innerHTML=`<section class="ppl-checkout">
+      <a class="ppl-checkout-back" href="#product/${esc(p.id)}">← Назад к скину</a>
+      <form class="ppl-checkout-form">
+      <header class="ppl-checkout-header"><span class="ppl-checkout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span><h1>Оформление заказа</h1></header>
+      <div class="ppl-checkout-product"><div class="ppl-checkout-thumb"><img alt="" src="${esc(p.render)}"></div><div class="ppl-checkout-product-text"><strong>${esc(p.name||author||'Скин')}</strong><span>Индивидуальный скин</span></div><strong class="ppl-checkout-price">${esc(p.price)} ${esc(p.currency)}</strong></div>
+      <div class="ppl-checkout-section"><fieldset><legend>Модель рук</legend>
+      <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked><img class="ppl-model-head" src="assets/model-steve.png" alt=""><span>Стив · классические</span></label><label><input type="radio" name="model" value="Slim"><img class="ppl-model-head" src="assets/model-alex.png" alt=""><span>Алекс · тонкие</span></label></div></fieldset></div>
+      <label class="ppl-checkout-label">Описание<textarea name="brief" required maxlength="800" placeholder="Опишите цвета, детали и идею скина" aria-describedby="ppl-brief-count"></textarea><span class="ppl-brief-count" id="ppl-brief-count">0/800</span></label>
       <div class="ppl-checkout-label">Референсы <span class="ppl-checkout-hint">Необязательно</span></div>
       <div class="ppl-drop"><input type="file" multiple accept="image/*,application/pdf" hidden><button type="button" class="ppl-file-button">Выбрать файлы</button><span>или перетащите сюда</span></div>
       <p class="ppl-checkout-hint">До 5 изображений или PDF, до 5 МБ каждый. Файлы остаются на этом устройстве.</p>
       <div class="ppl-ref-list"></div><p class="ppl-checkout-error" role="alert"></p>
-      <div class="ppl-checkout-total"><span>Стоимость</span><strong>${p.price} ${esc(p.currency)}</strong></div>
       <button class="ppl-confirm" type="submit">Подтвердить демозаказ</button>
-      <p class="ppl-checkout-hint">С демобаланса спишется ${p.price} токенов. Реальных платежей нет.</p>
-      </form></div></div></section>`;
+      <p class="ppl-checkout-hint">Стоимость спишется с демобаланса. Реальных платежей нет.</p>
+      </form></section>`;
     const form=main.querySelector('form'), input=form.querySelector('input[type=file]'), drop=form.querySelector('.ppl-drop'), list=form.querySelector('.ppl-ref-list'), error=form.querySelector('[role=alert]'), submit=form.querySelector('[type=submit]');
+    const briefInput=form.elements.brief, count=form.querySelector('.ppl-brief-count');
+    briefInput.addEventListener('input',()=>{count.textContent=briefInput.value.length+'/800';});
     const clean=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear();};
     function draw(){
       clean();list.replaceChildren();
