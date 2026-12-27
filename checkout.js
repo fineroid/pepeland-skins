@@ -193,8 +193,10 @@
     async function dismiss(){
       if(busy||closing||!pay.open)return;
       closing=true;
+      pay.classList.add('is-closing');
       await animateModal(false);
       if(pay.open)pay.close();
+      pay.classList.remove('is-closing');
       closing=false;
     }
     close.onclick=dismiss;back.onclick=()=>{if(!busy&&!closing)step(false);};
