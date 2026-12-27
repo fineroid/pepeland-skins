@@ -76,8 +76,8 @@ function openCheckout(id){
 window.closeSkinCheckoutRoute=()=>{
  if(!location.hash.startsWith('#checkout/'))return;
  const id=location.hash.slice('#checkout/'.length);
- if(history.state?.pplCheckout){history.back();}
- else{history.replaceState(null,'','#product/'+id);handleRoute();}
+ history.replaceState(null,'','#product/'+id);
+ handleRoute();
 };
 function handleRoute(){
  let next=location.hash.slice(1)||'home';
@@ -107,7 +107,10 @@ function handleRoute(){
 document.addEventListener('click',e=>{
  const orderLink=e.target.closest('a.flow-order');
  if(orderLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
-   e.preventDefault();history.pushState({pplCheckout:true},'',orderLink.hash);handleRoute();return;
+   if(location.hash===orderLink.hash){
+     e.preventDefault();openCheckout(orderLink.hash.slice('#checkout/'.length));
+   }
+   return;
  }
  const account=e.target.closest('[data-shop]');if(account){if(['inventory','wallet','profile'].includes(account.dataset.shop))window.shop[account.dataset.shop]();return}
  const order=e.target.closest('[data-order-open]');if(order){window.shop.openOrder(order.dataset.orderOpen);return}
