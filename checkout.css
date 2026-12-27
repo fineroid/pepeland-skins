@@ -63,7 +63,14 @@ dialog.ppl-pay-dialog.ppl-checkout {
 body:has(dialog.ppl-pay-dialog[open]) {overflow:hidden}
 
 /* Keep the native backdrop visible while the dialog itself exits. */
-.ppl-pay-dialog::backdrop {background:rgba(0,0,0,.7)}
+.ppl-pay-dialog::backdrop {
+  background:rgba(0,0,0,.7);
+  animation:ppl-pay-backdrop-in 300ms ease both;
+}
+@keyframes ppl-pay-backdrop-in {
+  from {background:rgba(0,0,0,0)}
+  to {background:rgba(0,0,0,.7)}
+}
 .ppl-pay-dialog.is-closing::backdrop {
   animation:ppl-pay-backdrop-out 220ms ease forwards;
 }
@@ -72,6 +79,7 @@ body:has(dialog.ppl-pay-dialog[open]) {overflow:hidden}
   to {background:rgba(0,0,0,0)}
 }
 @media(prefers-reduced-motion:reduce) {
+  .ppl-pay-dialog::backdrop,
   .ppl-pay-dialog.is-closing::backdrop {animation:none}
 }
 
