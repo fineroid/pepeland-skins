@@ -134,10 +134,10 @@
     if(!main||!order)return;
     const product=(window.products||[]).find(p=>p.id===order.id);
     main.innerHTML='<section class="skin-flow od-page" aria-label="'+esc(titleFor(order))+'">'+
-      '<a class="flow-back" href="'+(manager?routeFor(order):'#orders')+'">← '+(manager?'Назад к заказу':'Все заказы')+'</a>'+
-      '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1></div></header>'+
-      (manager?'<div class="od-manager-layout">'+summary(order,product,true)+'<div class="od-workspace">'+chatMarkup(order,true)+'</div></div>':
-        summary(order,product)+'<div class="od-workspace">'+orderMarkup(order)+chatMarkup(order,false)+'</div>')+'</section>';
+      '<div class="od-page-navigation"><a class="flow-back" href="'+(manager?routeFor(order):'#orders')+'">← '+(manager?'Назад к заказу':'Все заказы')+'</a>'+
+      '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1></div></header></div>'+
+      (manager?'<div class="od-workspace"><div class="od-details">'+summary(order,product,true)+'</div>'+chatMarkup(order,true)+'</div>':
+        '<div class="od-workspace"><div class="od-details">'+summary(order,product)+orderMarkup(order)+'</div>'+chatMarkup(order,false)+'</div>')+'</section>';
     const root=main.querySelector('.od-page');
     if(!manager && Array.isArray(order.references) && order.references.length)window.showOrderReferences?.(root.querySelector('.od-brief'),order.references);
     bindChat(root,order,manager);

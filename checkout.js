@@ -106,7 +106,7 @@
       <div class="ppl-drop"><input type="file" multiple accept="image/*,application/pdf" hidden><button type="button" class="ppl-file-button">Выбрать файлы</button><span>или перетащите сюда</span></div>
       <p class="ppl-checkout-hint">До 5 изображений или PDF, до 5 МБ каждый. Файлы остаются на этом устройстве.</p>
       <div class="ppl-ref-list"></div><p class="ppl-checkout-error" role="alert"></p>
-      <button class="ppl-confirm" type="submit">Подтвердить демозаказ</button>
+      <button class="ppl-confirm" type="submit">Перейти к оплате</button>
       <p class="ppl-checkout-hint">Стоимость спишется с демобаланса. Реальных платежей нет.</p>
       </form></section>`;
     const form=main.querySelector('form'), input=form.querySelector('input[type=file]'), drop=form.querySelector('.ppl-drop'), list=form.querySelector('.ppl-ref-list'), error=form.querySelector('[role=alert]'), submit=form.querySelector('[type=submit]');
@@ -141,20 +141,74 @@
     drop.ondrop=e=>{e.preventDefault();drop.classList.remove('is-over');add(e.dataTransfer.files);};
     const observer=new MutationObserver(()=>{if(!form.isConnected){clean();observer.disconnect();}});
     observer.observe(document.body,{childList:true,subtree:true});
-    form.onsubmit=async e=>{
-      e.preventDefault();if(busy)return;
+    const pay=document.createElement('dialog');
+    pay.className='ppl-pay-dialog';
+    pay.setAttribute('aria-labelledby','ppl-pay-title');
+    pay.innerHTML=`<div class="ppl-pay-head">
+      <span class="ppl-pay-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span>
+      <h2 id="ppl-pay-title">${esc(p.name||author||'Скин')}</h2>
+      <button class="ppl-pay-close" type="button" aria-label="Закрыть">×</button></div>
+      <div class="ppl-pay-body">
+      <div class="ppl-pay-person"><img src="assets/profile.png" alt=""><div><strong>Gamdav_</strong><span>Покупка для себя</span></div></div>
+      <div class="ppl-pay-wallet"><span class="ppl-wallet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a2 2 0 0 0 0 4h6"/></svg></span><div><span>Кошелёк</span><strong class="ppl-pay-balance"></strong></div></div>
+      <div class="ppl-pay-cost"><span>Стоимость</span><strong>${esc(p.price)} ${esc(p.currency)}</strong></div>
+      <p class="ppl-pay-warning" role="status" hidden></p>
+      <p class="ppl-pay-error" role="alert" hidden></p>
+      <button type="button" class="ppl-pay-submit">Купить за ${esc(p.price)} ${esc(p.currency)}</button>
+      <button type="button" class="ppl-pay-return" hidden>Вернуться к заказу</button>
+      <p class="ppl-pay-note">Демооплата токенами. Реальных платежей нет.</p></div>`;
+    form.parentElement.append(pay);
+    const close=pay.querySelector('.ppl-pay-close'), buy=pay.querySelector('.ppl-pay-submit'),
+      back=pay.querySelector('.ppl-pay-return'), wallet=pay.querySelector('.ppl-pay-wallet'),
+      balance=pay.querySelector('.ppl-pay-balance'), warning=pay.querySelector('.ppl-pay-warning'),
+      payError=pay.querySelector('.ppl-pay-error');
+    let pending=null;
+    function demoTokens(n){
+      const last=n%10, lastTwo=n%100;
+      return n+' '+(lastTwo>=11&&lastTwo<=14?'демотокенов':last===1?'демотокен':last>=2&&last<=4?'демотокена':'демотокенов');
+    }
+    function refreshBalance(){
+      const available=window.shop.balance(), deficit=Math.max(0,p.price-available);
+      balance.textContent='Доступно '+demoTokens(available);
+      wallet.classList.toggle('is-short',deficit>0);
+      warning.hidden=deficit===0;
+      warning.textContent=deficit?'Недостаточно средств. Не хватает '+demoTokens(deficit)+'.':'';
+      buy.hidden=deficit>0;back.hidden=deficit===0;
+      return deficit===0;
+    }
+    function dismiss(){if(!busy)pay.close();}
+    close.onclick=dismiss;back.onclick=dismiss;
+    pay.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+    pay.addEventListener('click',e=>{if(e.target===pay)dismiss();});
+    pay.addEventListener('close',()=>{if(pay.open)return;pending=null;if(submit.isConnected)submit.focus();});
+    form.onsubmit=e=>{
+      e.preventDefault();if(busy||pay.open)return;
       const brief=form.elements.brief.value.trim(),model=form.elements.model.value;
-      if(!brief){error.textContent='Добавьте описание скина.';return;}
-      if(window.shop.balance()<p.price){error.textContent='Недостаточно токенов.';return;}
-      busy=true;submit.disabled=true;error.textContent='';
+      if(!brief){error.textContent='Добавьте описание скина.';briefInput.focus();return;}
+      if(!['Classic','Slim'].includes(model)){error.textContent='Выберите модель рук.';return;}
+      pending={brief,model};error.textContent='';payError.hidden=true;
+      refreshBalance();pay.showModal();close.focus();
+    };
+    buy.onclick=async ()=>{
+      if(busy||!pending||!pay.open)return;
+      if(!refreshBalance())return;
+      const {brief,model}=pending;
+      busy=true;buy.disabled=true;close.disabled=true;submit.disabled=true;payError.hidden=true;
       let refs=[];
       try{
         refs=await storeFiles(files);
         if(!form.isConnected){await removeStored(refs);return;}
-        if(!window.shop.placeSkinOrder(p.id,model,brief,refs)){await removeStored(refs);throw new Error('Не удалось оформить заказ. Проверьте баланс.');}
+        if(!refreshBalance()){await removeStored(refs);return;}
+        if(!window.shop.placeSkinOrder(p.id,model,brief,refs)){
+          await removeStored(refs);throw new Error('Не удалось оформить заказ. Проверьте баланс.');
+        }
         committed=true;clean();observer.disconnect();
-      }catch(err){error.textContent=err.message||'Не удалось сохранить файлы.';}
-      finally{if(!committed){busy=false;submit.disabled=false;}}
+        if(pay.open)pay.close();
+      }catch(err){
+        payError.textContent=err.message||'Не удалось сохранить файлы.';payError.hidden=false;
+      }finally{
+        if(!committed){busy=false;buy.disabled=false;close.disabled=false;submit.disabled=false;}
+      }
     };
   };
 })();
