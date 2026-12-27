@@ -94,11 +94,15 @@
     const files=[];let busy=false,committed=false;
     const urls=new Set();
     const author=typeof p.author==='string'?p.author:(p.author?.name||p.author?.nickname||'');
-    main.innerHTML=`<section class="ppl-checkout">
-      <a class="ppl-checkout-back" href="#product/${esc(p.id)}">← Назад к скину</a>
+    const pay=document.createElement('dialog');
+    pay.className='ppl-pay-dialog ppl-checkout';
+    pay.setAttribute('aria-labelledby','ppl-pay-title');
+    pay.innerHTML=`<header class="ppl-pay-head">
+      <div class="ppl-checkout-thumb"><img alt="" src="${esc(p.render)}"></div>
+      <div class="ppl-checkout-product-text"><h2 id="ppl-pay-title">${esc(p.name||author||'Скин')}</h2><span>Индивидуальный скин</span></div>
+      <strong class="ppl-checkout-price">${esc(p.price)} ${esc(p.currency)}</strong>
+      <button class="ppl-pay-close" type="button" aria-label="Закрыть">×</button></header>
       <form class="ppl-checkout-form">
-      <header class="ppl-checkout-header"><span class="ppl-checkout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span><h1>Оформление заказа</h1></header>
-      <div class="ppl-checkout-product"><div class="ppl-checkout-thumb"><img alt="" src="${esc(p.render)}"></div><div class="ppl-checkout-product-text"><strong>${esc(p.name||author||'Скин')}</strong><span>Индивидуальный скин</span></div><strong class="ppl-checkout-price">${esc(p.price)} ${esc(p.currency)}</strong></div>
       <div class="ppl-checkout-section"><fieldset><legend>Модель рук</legend>
       <div class="ppl-model-options"><label><input type="radio" name="model" value="Classic" checked><img class="ppl-model-head" src="assets/model-steve.png" alt=""><span>Стив · классические</span></label><label><input type="radio" name="model" value="Slim"><img class="ppl-model-head" src="assets/model-alex.png" alt=""><span>Алекс · тонкие</span></label></div></fieldset></div>
       <label class="ppl-checkout-label">Описание<textarea name="brief" required maxlength="800" placeholder="Опишите цвета, детали и идею скина" aria-describedby="ppl-brief-count"></textarea><span class="ppl-brief-count" id="ppl-brief-count">0/800</span></label>
@@ -108,8 +112,22 @@
       <div class="ppl-ref-list"></div><p class="ppl-checkout-error" role="alert"></p>
       <button class="ppl-confirm" type="submit">Перейти к оплате</button>
       <p class="ppl-checkout-hint">Стоимость спишется с демобаланса. Реальных платежей нет.</p>
-      </form></section>`;
-    const form=main.querySelector('form'), input=form.querySelector('input[type=file]'), drop=form.querySelector('.ppl-drop'), list=form.querySelector('.ppl-ref-list'), error=form.querySelector('[role=alert]'), submit=form.querySelector('[type=submit]');
+
+      </form>
+      <section class="ppl-pay-body" hidden>
+      <h3>Способ оплаты</h3>
+      <div class="ppl-pay-person"><img src="assets/profile.png" alt=""><div><strong>Gamdav_</strong><span>Покупка для себя</span></div></div>
+      <div class="ppl-methods">
+      ${[['balance','Демобаланс',''],['sbp','СБП','Демо'],['card','Банковская карта','Демо']].map(([value,title,note],i)=>`<label${i===0?' class="ppl-pay-wallet"':''}><input type="radio" name="payment" value="${value}" ${i===0?'checked':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${i===0?'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6v4h6"/>':i===1?'<path d="M3 3v8l7-4z M3 13v8l7-4z M13 4l8 8-8 8v-5l3-3-3-3z"/>':'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>'}</svg><span><strong>${title}</strong><small${i===0?' class="ppl-pay-balance"':''}>${note}</small></span></label>`).join('')}
+      </div>
+      <p class="ppl-pay-note">Любой вариант спишет только демотокены. Реальных платежей нет.</p>
+      <p class="ppl-pay-warning" role="status" hidden></p>
+      <p class="ppl-pay-error" role="alert" hidden></p>
+      <button type="button" class="ppl-pay-submit">Списать ${esc(p.price)} токенов</button>
+      <button type="button" class="ppl-pay-return">Вернуться к ТЗ</button>
+      </section>`;
+    document.body.append(pay);
+    const form=pay.querySelector('form'), input=form.querySelector('input[type=file]'), drop=form.querySelector('.ppl-drop'), list=form.querySelector('.ppl-ref-list'), error=form.querySelector('[role=alert]'), submit=form.querySelector('[type=submit]');
     const briefInput=form.elements.brief, count=form.querySelector('.ppl-brief-count');
     briefInput.addEventListener('input',()=>{count.textContent=briefInput.value.length+'/800';});
     const clean=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear();};
@@ -139,29 +157,17 @@
     drop.ondragover=e=>{e.preventDefault();drop.classList.add('is-over');};
     drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('is-over');};
     drop.ondrop=e=>{e.preventDefault();drop.classList.remove('is-over');add(e.dataTransfer.files);};
-    const observer=new MutationObserver(()=>{if(!form.isConnected){clean();observer.disconnect();}});
-    observer.observe(document.body,{childList:true,subtree:true});
-    const pay=document.createElement('dialog');
-    pay.className='ppl-pay-dialog';
-    pay.setAttribute('aria-labelledby','ppl-pay-title');
-    pay.innerHTML=`<div class="ppl-pay-head">
-      <span class="ppl-pay-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span>
-      <h2 id="ppl-pay-title">${esc(p.name||author||'Скин')}</h2>
-      <button class="ppl-pay-close" type="button" aria-label="Закрыть">×</button></div>
-      <div class="ppl-pay-body">
-      <div class="ppl-pay-person"><img src="assets/profile.png" alt=""><div><strong>Gamdav_</strong><span>Покупка для себя</span></div></div>
-      <div class="ppl-pay-wallet"><span class="ppl-wallet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a2 2 0 0 0 0 4h6"/></svg></span><div><span>Кошелёк</span><strong class="ppl-pay-balance"></strong></div></div>
-      <div class="ppl-pay-cost"><span>Стоимость</span><strong>${esc(p.price)} ${esc(p.currency)}</strong></div>
-      <p class="ppl-pay-warning" role="status" hidden></p>
-      <p class="ppl-pay-error" role="alert" hidden></p>
-      <button type="button" class="ppl-pay-submit">Купить за ${esc(p.price)} ${esc(p.currency)}</button>
-      <button type="button" class="ppl-pay-return" hidden>Вернуться к заказу</button>
-      <p class="ppl-pay-note">Демооплата токенами. Реальных платежей нет.</p></div>`;
-    form.parentElement.append(pay);
     const close=pay.querySelector('.ppl-pay-close'), buy=pay.querySelector('.ppl-pay-submit'),
       back=pay.querySelector('.ppl-pay-return'), wallet=pay.querySelector('.ppl-pay-wallet'),
       balance=pay.querySelector('.ppl-pay-balance'), warning=pay.querySelector('.ppl-pay-warning'),
-      payError=pay.querySelector('.ppl-pay-error');
+      payError=pay.querySelector('.ppl-pay-error'), body=pay.querySelector('.ppl-pay-body');
+    function step(payment){
+      form.hidden=payment;body.hidden=!payment;pay.scrollTop=0;
+      (payment?body.querySelector('input:checked'):submit).focus({preventScroll:true});
+    }
+    body.querySelectorAll('input[name=payment]').forEach(method=>method.addEventListener('change',()=>{
+      buy.textContent=method.value==='balance'?'Списать '+demoTokens(p.price).replace('демотокен','токен'):method.value==='sbp'?'Оплатить через СБП':'Оплатить картой';
+    }));
     let pending=null;
     function demoTokens(n){
       const last=n%10, lastTwo=n%100;
@@ -173,21 +179,21 @@
       wallet.classList.toggle('is-short',deficit>0);
       warning.hidden=deficit===0;
       warning.textContent=deficit?'Недостаточно средств. Не хватает '+demoTokens(deficit)+'.':'';
-      buy.hidden=deficit>0;back.hidden=deficit===0;
+      buy.hidden=deficit>0;
       return deficit===0;
     }
     function dismiss(){if(!busy)pay.close();}
-    close.onclick=dismiss;back.onclick=dismiss;
+    close.onclick=dismiss;back.onclick=()=>{if(!busy)step(false);};
     pay.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
     pay.addEventListener('click',e=>{if(e.target===pay)dismiss();});
-    pay.addEventListener('close',()=>{if(pay.open)return;pending=null;if(submit.isConnected)submit.focus();});
+    pay.addEventListener('close',()=>{if(!pay.open&&!committed)window.closeSkinCheckoutRoute?.();});
     form.onsubmit=e=>{
-      e.preventDefault();if(busy||pay.open)return;
+      e.preventDefault();if(busy)return;
       const brief=form.elements.brief.value.trim(),model=form.elements.model.value;
       if(!brief){error.textContent='Добавьте описание скина.';briefInput.focus();return;}
       if(!['Classic','Slim'].includes(model)){error.textContent='Выберите модель рук.';return;}
       pending={brief,model};error.textContent='';payError.hidden=true;
-      refreshBalance();pay.showModal();close.focus();
+      refreshBalance();step(true);
     };
     buy.onclick=async ()=>{
       if(busy||!pending||!pay.open)return;
@@ -202,13 +208,18 @@
         if(!window.shop.placeSkinOrder(p.id,model,brief,refs)){
           await removeStored(refs);throw new Error('Не удалось оформить заказ. Проверьте баланс.');
         }
-        committed=true;clean();observer.disconnect();
+        committed=true;clean();
         if(pay.open)pay.close();
       }catch(err){
         payError.textContent=err.message||'Не удалось сохранить файлы.';payError.hidden=false;
       }finally{
         if(!committed){busy=false;buy.disabled=false;close.disabled=false;submit.disabled=false;}
       }
+    };
+    return {
+      open(){step(false);pay.showModal();close.focus();},
+      close(){if(pay.open)pay.close();},
+      dispose(){committed=true;if(pay.open)pay.close();clean();pay.remove();}
     };
   };
 })();

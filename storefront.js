@@ -9,8 +9,8 @@ function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const main=document.getElementById('main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let route='home';
-let retainedTile=null;
+let route='';
+let checkout=null,checkoutId=null;
 const categories={
  suit:{title:'Костюмы',type:'suit',description:'Готовые образы для персонажа'},
  band:{title:'Повязки',type:'band',description:'Бесплатные аксессуары'}
@@ -48,15 +48,10 @@ function render(){
  document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(inOrders?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(item){
    main.innerHTML='';
-   if(parts[0]==='product')window.showSkinDetail(main,item);
-   else window.showSkinCheckout(main,item);
-   const target=main.querySelector('.ppl-tile.is-selected');
-   if(retainedTile&&target)target.replaceWith(retainedTile);
-   retainedTile=null;
+   window.showSkinDetail(main,item);
    const content=main.querySelector('.skin-flow .flow-content');
    if(content){content.classList.add('flow-enter');}
  }else if(activeOrder){
-   retainedTile=null;
    window.showOrderDetail(main,activeOrder,parts[2]==='manager');
  }else if(route==='orders')window.showOrdersList(main,window.shop.getOrders());
  else if(category)main.innerHTML='<div class="ppl-category-heading"><a href="#home" class="ppl-back-category">← Все товары</a><h1>'+esc(category.title)+'</h1></div><div class="catalog ppl-products ppl-category-products" aria-label="'+esc(category.title)+'">'+window.products.filter(p=>p.type===category.type).map(product).join('')+'</div>';
@@ -69,6 +64,21 @@ function syncAccount(){
  const balanceEl=document.querySelector('.balance b');balanceEl.textContent=Number(balance).toLocaleString('ru-RU');balanceEl.closest('.balance').setAttribute('aria-label','Кошелёк, '+balanceEl.textContent+' токенов');
  document.getElementById('avatar').innerHTML=window.skinHead(window.shop.equipped()||'gamdav');
 }
+function openCheckout(id){
+ const item=window.products.find(p=>p.type==='skin'&&p.id===id);
+ if(!item)return;
+ if(!checkout||checkoutId!==id){
+   checkout?.dispose();
+   checkout=window.showSkinCheckout(main,item);checkoutId=id;
+ }
+ checkout?.open();
+}
+window.closeSkinCheckoutRoute=()=>{
+ if(!location.hash.startsWith('#checkout/'))return;
+ const id=location.hash.slice('#checkout/'.length);
+ if(history.state?.pplCheckout){history.back();}
+ else{history.replaceState(null,'','#product/'+id);handleRoute();}
+};
 function handleRoute(){
  let next=location.hash.slice(1)||'home';
  const parts=next.split('/');
@@ -76,17 +86,29 @@ function handleRoute(){
    (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]))||
    (parts[0]==='order'&&(parts.length===2||(parts.length===3&&parts[2]==='manager'))&&!!window.shop.getOrder(parts[1]));
  if(!valid){next='home';history.replaceState(null,'','#home')}
- if(next!==route){
-   const old=route.split('/');
-   const sameAuthor=old.length===2&&parts.length===2&&old[1]===parts[1]&&
-     ['product','checkout'].includes(old[0])&&['product','checkout'].includes(parts[0]);
-   retainedTile=sameAuthor?main.querySelector('.ppl-tile.is-selected'):null;
-   if(retainedTile)retainedTile.remove();
-   window.shop.close();route=next;render();
-   if(window.scrollY>0)window.scrollTo({top:0,behavior:sameAuthor&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
- }else render();
+ const target=next.split('/'),old=route.split('/');
+ if(next===route)return;
+ const sameProduct=old.length===2&&target.length===2&&old[1]===target[1]&&
+   ['product','checkout'].includes(old[0])&&['product','checkout'].includes(target[0]);
+ if(sameProduct){
+   route=next;
+   if(target[0]==='checkout')openCheckout(target[1]);
+   else{
+     checkout?.close();
+     main.querySelector('.flow-order')?.focus({preventScroll:true});
+   }
+   return;
+ }
+ if(checkout){checkout.dispose();checkout=null;checkoutId=null;}
+ window.shop.close();route=next;render();
+ if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+ if(target[0]==='checkout')openCheckout(target[1]);
 }
 document.addEventListener('click',e=>{
+ const orderLink=e.target.closest('a.flow-order');
+ if(orderLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+   e.preventDefault();history.pushState({pplCheckout:true},'',orderLink.hash);handleRoute();return;
+ }
  const account=e.target.closest('[data-shop]');if(account){if(['inventory','wallet','profile'].includes(account.dataset.shop))window.shop[account.dataset.shop]();return}
  const order=e.target.closest('[data-order-open]');if(order){window.shop.openOrder(order.dataset.orderOpen);return}
  const ready=e.target.closest('[data-open]');if(ready)window.shop.open(ready.dataset.open);
