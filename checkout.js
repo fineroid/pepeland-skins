@@ -91,7 +91,7 @@
   };
   window.showSkinCheckout=(main,p)=>{
     if(!main||!p||p.type!=='skin')return;
-    const files=[];let busy=false,committed=false;
+    const files=[];let busy=false,committed=false,closing=false;
     const urls=new Set();
     const author=typeof p.author==='string'?p.author:(p.author?.name||p.author?.nickname||'');
     const pay=document.createElement('dialog');
@@ -182,9 +182,23 @@
       buy.hidden=deficit>0;
       return deficit===0;
     }
-    function dismiss(){if(!busy)pay.close();}
-    close.onclick=dismiss;back.onclick=()=>{if(!busy)step(false);};
-    pay.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+    function animateModal(show){
+      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
+      const frames=show
+        ?[{opacity:0,transform:'translateY(-34px)'},{opacity:1,transform:'translateY(0)'}]
+        :[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-34px)'}];
+      const animation=pay.animate(frames,{duration:show?300:220,easing:show?'cubic-bezier(.2,.75,.25,1)':'cubic-bezier(.4,0,1,1)',fill:'both'});
+      return animation.finished.catch(()=>{});
+    }
+    async function dismiss(){
+      if(busy||closing||!pay.open)return;
+      closing=true;
+      await animateModal(false);
+      if(pay.open)pay.close();
+      closing=false;
+    }
+    close.onclick=dismiss;back.onclick=()=>{if(!busy&&!closing)step(false);};
+    pay.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
     pay.addEventListener('click',e=>{if(e.target===pay)dismiss();});
     pay.addEventListener('close',()=>{if(!pay.open&&!committed)window.closeSkinCheckoutRoute?.();});
     form.onsubmit=e=>{
@@ -217,8 +231,8 @@
       }
     };
     return {
-      open(){step(false);pay.showModal();close.focus();},
-      close(){if(pay.open)pay.close();},
+      open(){step(false);pay.showModal();animateModal(true);close.focus();},
+      close(){dismiss();},
       dispose(){committed=true;if(pay.open)pay.close();clean();pay.remove();}
     };
   };
