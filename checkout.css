@@ -62,25 +62,26 @@ dialog.ppl-pay-dialog.ppl-checkout {
 }
 body:has(dialog.ppl-pay-dialog[open]) {overflow:hidden}
 
-/* Keep the native backdrop visible while the dialog itself exits. */
+/* Animate the native dialog backdrop using opacity (more reliable than animating rgba). */
 .ppl-pay-dialog::backdrop {
-  background:rgba(0,0,0,.7);
-  animation:ppl-pay-backdrop-in 300ms ease both;
-}
-@keyframes ppl-pay-backdrop-in {
-  from {background:rgba(0,0,0,0)}
-  to {background:rgba(0,0,0,.7)}
+  background:#000;
+  opacity:0;
+  animation:ppl-pay-backdrop-fade-in 300ms ease-out forwards;
 }
 .ppl-pay-dialog.is-closing::backdrop {
-  animation:ppl-pay-backdrop-out 220ms ease forwards;
+  animation:ppl-pay-backdrop-fade-out 220ms ease-in forwards;
 }
-@keyframes ppl-pay-backdrop-out {
-  from {background:rgba(0,0,0,.7)}
-  to {background:rgba(0,0,0,0)}
+@keyframes ppl-pay-backdrop-fade-in {
+  from {opacity:0}
+  to {opacity:.68}
+}
+@keyframes ppl-pay-backdrop-fade-out {
+  from {opacity:.68}
+  to {opacity:0}
 }
 @media(prefers-reduced-motion:reduce) {
   .ppl-pay-dialog::backdrop,
-  .ppl-pay-dialog.is-closing::backdrop {animation:none}
+  .ppl-pay-dialog.is-closing::backdrop {animation:none;opacity:.68}
 }
 
 .ppl-pay-dialog *, .ppl-pay-dialog *::before, .ppl-pay-dialog *::after {box-sizing:border-box}
