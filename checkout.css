@@ -62,41 +62,6 @@ dialog.ppl-pay-dialog.ppl-checkout {
 }
 body:has(dialog.ppl-pay-dialog[open]) {overflow:hidden}
 
-/* Modal entrance: drops in from above; dismissal travels upward and fades. */
-dialog.ppl-pay-dialog {
-  opacity:0;
-  transform:translateY(-28px);
-  transition:
-    opacity 240ms ease,
-    transform 320ms cubic-bezier(.2,.75,.25,1),
-    overlay 320ms allow-discrete,
-    display 320ms allow-discrete;
-}
-dialog.ppl-pay-dialog[open] {
-  opacity:1;
-  transform:translateY(0);
-}
-@starting-style {
-  dialog.ppl-pay-dialog[open] {
-    opacity:0;
-    transform:translateY(-28px);
-  }
-}
-
-.ppl-pay-dialog::backdrop {
-  background:rgba(0,0,0,.7);
-  transition:background 260ms ease;
-}
-.ppl-pay-dialog[open]::backdrop {background:rgba(0,0,0,.7)}
-@starting-style {
-  .ppl-pay-dialog[open]::backdrop {background:rgba(0,0,0,0)}
-}
-@media (prefers-reduced-motion:reduce) {
-  dialog.ppl-pay-dialog,
-  .ppl-pay-dialog::backdrop {
-    transition:none!important;
-  }
-}
 .ppl-pay-dialog *, .ppl-pay-dialog *::before, .ppl-pay-dialog *::after {box-sizing:border-box}
 .ppl-pay-dialog [hidden], .ppl-pay-dialog[hidden] {display:none!important}
 .ppl-pay-head {
