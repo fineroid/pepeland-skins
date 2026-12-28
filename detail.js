@@ -27,7 +27,8 @@
   main.innerHTML='<section class="skin-flow skin-detail" aria-label="Товар '+esc(p.name)+'">'+
    '<a class="flow-back" href="#home">← Все товары</a>'+
    '<div class="flow-grid"><aside class="flow-side"><div class="flow-card">'+(window.skinTile?.(p,true)||'')+'</div>'+
-   '<a class="flow-order" href="#checkout/'+encodeURIComponent(p.id)+'">Заказать</a></aside>'+
+   '<div class="flow-purchase"><div class="flow-mobile-info"><span class="flow-mobile-kicker">скин от</span><strong class="flow-mobile-title">'+esc(String(p.name||p.author||'').replace(/^Скин от\s+/i,''))+'</strong><span class="flow-mobile-price">'+(p.price===0?'Бесплатно':esc(Number(p.price).toLocaleString('ru-RU'))+' '+esc(p.currency||'токенов'))+'</span></div>'+
+   '<a class="flow-order" href="#checkout/'+encodeURIComponent(p.id)+'">Заказать</a></div></aside>'+
    '<div class="flow-content"><div class="portfolio-host"></div>'+
    '<section class="flow-panel sd-reviews"><h2>Отзывы</h2><p class="sd-demo-note">Демонстрационные отзывы</p>'+
    '<div class="sd-review-list">'+reviewMarkup(p)+'</div></section></div></div></section>';
