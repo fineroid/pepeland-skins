@@ -41,19 +41,12 @@ function categoryCard(type){
 }
 function render(){
  const parts=route.split('/'),category=parts[0]==='category'?categories[parts[1]]:null;
- const inStaff=['artist','admin','supervisor'].includes(parts[0]);
- const inOrders=route==='orders'||parts[0]==='order'||inStaff;
+ const inOrders=route==='orders'||parts[0]==='order';
  const activeOrder=parts[0]==='order'?window.shop.getOrder(parts[1]):null;
  const item=['product','checkout'].includes(parts[0])?window.products.find(p=>p.id===parts[1]&&p.type==='skin'):null;
  document.body.classList.toggle('show-catalog-wave',!inOrders);
  document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(inOrders?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(parts[0]==='artist'){
-   window.showArtistPanel(main, parts[1]||null);
- }else if(parts[0]==='supervisor'){
-   window.showSupervisorPanel(main, parts[1]||null);
- }else if(parts[0]==='admin'){
-   window.showAdminPanel(main, parts[1]||null);
- }else if(item){
+ if(item){
    main.innerHTML='';
    window.showSkinDetail(main,item);
    const content=main.querySelector('.skin-flow .flow-content');
@@ -72,6 +65,7 @@ function syncAccount(){
  document.getElementById('avatar').innerHTML=window.skinHead(window.shop.equipped()||'gamdav');
 }
 function openCheckout(id){
+ if(!window.shop.hasRole('player')){window.shop.profile();return;}
  const item=window.products.find(p=>p.type==='skin'&&p.id===id);
  if(!item)return;
  if(!checkout||checkoutId!==id){
@@ -89,17 +83,18 @@ window.closeSkinCheckoutRoute=()=>{
 function handleRoute(){
  let next=location.hash.slice(1)||'home';
  const parts=next.split('/');
- const required=({orders:'player',order:'player',checkout:'player',artist:'artist',supervisor:'supervisor',admin:'admin'})[parts[0]];
- const session=window.shop.getSession?.();
- if(required&&session?.role!==required){
-   const fallback=session?({player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'})[session.role]:'home';
+ // Backward-compatible links now lead to the isolated workplace.
+ if(['artist','admin','supervisor','staff'].includes(parts[0])){
+   location.replace('staff.html'+(parts[0]==='staff'?'':'#'+next));return;
+ }
+ const requiresPlayer=['orders','order','checkout'].includes(parts[0]);
+ if(requiresPlayer&&!window.shop.hasRole('player')){
+   const fallback=parts[0]==='checkout'?'product/'+parts[1]:'home';
    history.replaceState(null,'','#'+fallback);
    if(route!==fallback)handleRoute();
-   if(!session)window.shop.profile();
-   return;
+   window.shop.profile();return;
  }
- const valid=['home','orders','category/suit','category/band','artist','admin','supervisor'].includes(next)||
-   (['artist','admin','supervisor'].includes(parts[0])&&parts.length===2&&!!window.shop.getOrder(parts[1]))||
+ const valid=['home','orders','category/suit','category/band'].includes(next)||
    (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]))||
    (parts[0]==='order'&&(parts.length===2||(parts.length===3&&parts[2]==='manager'))&&!!window.shop.getOrder(parts[1]));
  if(!valid){next='home';history.replaceState(null,'','#home')}
@@ -139,7 +134,11 @@ measureHeader();
 if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);
 else window.addEventListener('resize',measureHeader);
 window.addEventListener('hashchange',handleRoute);
-window.addEventListener('shopchange',()=>{if(route==='orders'||route.startsWith('order/')||/^(artist|admin|supervisor)(\/|$)/.test(route))render();else syncAccount()});
+window.addEventListener('shopchange',()=>{
+ const parts=route.split('/');
+ if((['orders','order','checkout'].includes(parts[0])&&!window.shop.hasRole('player'))||(parts[0]==='order'&&!window.shop.getOrder(parts[1]))){handleRoute();return;}
+ if(route==='orders'||route.startsWith('order/'))render();else syncAccount();
+});
 handleRoute();
 })();
 

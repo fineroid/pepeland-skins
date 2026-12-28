@@ -17,6 +17,18 @@
   window.products = products;
   const product=id=>products.find(p=>p.id===id);
   const key='pepeland-shop-v1';
+  const accounts=[
+    {id:'demo-player',roles:['player'],name:'Игрок 1'},
+    {id:'demo-player2',roles:['player'],name:'Игрок 2'},
+    {id:'demo-artist',roles:['artist'],name:'Гамдав',artistId:'gamdav'},
+    {id:'demo-artist2',roles:['artist'],name:'Финнер',artistId:'finner'},
+    {id:'demo-supervisor',roles:['supervisor'],name:'Супервайзер'},
+    {id:'demo-admin',roles:['admin'],name:'Администратор'},
+    {id:'demo-combo',roles:['player','artist','supervisor'],name:'Маброн',artistId:'mabron'},
+    {id:'demo-admin-player',roles:['player','admin'],name:'Администратор 2'}
+  ];
+  const artists=[{id:'gamdav',name:'Гамдав'},{id:'finner',name:'Финнер'},{id:'mabron',name:'Маброн'}];
+  const accountFor=id=>accounts.find(a=>a.id===id)||null;
   const initial=()=>({balance:6767,items:[],equipped:null,orders:[],demo:null,chats:{},wallets:{}});
   let state=initial();
   function restore(saved){
@@ -36,9 +48,9 @@
     const statuses=['В очереди','В работе','Проверка','Доработка','Предпросмотр','Выдан'];
     const orderIndexes=new Map();
     const orders=saved.orders.map((o,index)=>o&&known(o.id)&&products.find(p=>p.id===o.id).type==='skin'?(orderIndexes.set(index,orderIndexes.size),{
-      id:o.id,ownerId:o.ownerId==='demo-player2'?'demo-player2':'demo-player',variant:variant(o.variant),model:model(o.model),brief:string(o.brief),
+      id:o.id,ownerId:accountFor(o.ownerId)?.roles.includes('player')?o.ownerId:'demo-player',variant:variant(o.variant),model:model(o.model),brief:string(o.brief),
       status:o.status==='Предпросмотр'&&!validURL(o.result)?'В работе':statuses.includes(o.status)?o.status:o.status==='В работе (демо)'?'В работе':'В очереди',
-      artistId:artistFor(o.artistId||o.id),customer:o.ownerId==='demo-player2'?'Игрок 2':'Игрок 1',price:products.find(p=>p.id===o.id).price,
+      artistId:artistFor(o.artistId||o.id),customer:accountFor(o.ownerId)?.name||'Игрок 1',supervisorId:o.supervisorId,timeline:timeline(o),price:products.find(p=>p.id===o.id).price,
       pausedStatus:statuses.includes(o.pausedStatus)?o.pausedStatus:'',supervisorNote:string(o.supervisorNote),supervisorHistory:history(o.supervisorHistory),result:validURL(o.result)?o.result:'',resultName:string(o.resultName),legacy:o.legacy===true||o.status==='Выдан'&&!o.result,
       revisions:Number.isInteger(o.revisions)?Math.max(0,Math.min(2,o.revisions)):0,
       revisionText:string(o.revisionText),support:string(o.support),references:Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5):[]
@@ -55,47 +67,69 @@
       equipped:items.some(it=>it.uid===equipped)?equipped:null};
   }
   try { state=restore(JSON.parse(localStorage.getItem(key))); } catch {}
-  function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{} window.dispatchEvent(new Event('shopchange'));}
-  const accounts=[
-    {id:'demo-player',role:'player',name:'Игрок 1'},
-    {id:'demo-player2',role:'player',name:'Игрок 2'},
-    {id:'demo-artist',role:'artist',name:'Гамдав',artistId:'gamdav'},
-    {id:'demo-artist2',role:'artist',name:'Финнер',artistId:'finner'},
-    {id:'demo-supervisor',role:'supervisor',name:'Супервайзер'},
-    {id:'demo-admin',role:'admin',name:'Администратор'}
-  ];
+  let snapshot=null;
+  function refreshFromStorage(raw){
+    try{
+      state=restore(JSON.parse(raw));if(!state.demo)state.demo=sample();
+      [state.demo,...state.orders].forEach(migrateOrder);normalizeCapacity();promote();snapshot=raw;
+    }catch{}
+  }
+  function fresh(){
+    try{
+      const raw=localStorage.getItem(key), id=localStorage.getItem(sessionKey);
+      if(id!==(session?.id||null)){session=accountFor(id);window.dispatchEvent(new Event('shopchange'));return false;}
+      if(raw!==snapshot){refreshFromStorage(raw);window.dispatchEvent(new Event('shopchange'));return false;}
+      return true;
+    }catch{return false;}
+  }
+  function save(){
+    if(!fresh())return false;
+    try{const raw=JSON.stringify(state);localStorage.setItem(key,raw);snapshot=raw;}catch{return false;}
+    window.dispatchEvent(new Event('shopchange'));return true;
+  }
+  const sessionKey='ppl-demo-session';
   let session=null;
-  try{session=accounts.find(a=>a.id===sessionStorage.getItem('ppl-demo-session'))||null;}catch{}
-  const getSession=()=>session?{...session}:null;
-  const isPlayer=()=>session?.role==='player';
+  try{
+    let id=localStorage.getItem(sessionKey);
+    if(!id){id=sessionStorage.getItem(sessionKey);if(accountFor(id)){localStorage.setItem(sessionKey,id);sessionStorage.removeItem(sessionKey);}}
+    session=accountFor(id);
+  }catch{}
+  const getSession=()=>session?{...session,roles:[...session.roles]}:null;
+  const hasRole=role=>!!session?.roles.includes(role);
+  const isPlayer=()=>hasRole('player');
+  const getArtists=()=>artists.map(a=>({...a}));
   function walletState(){
     if(session?.id==='demo-player')return state;
-    if(session?.id==='demo-player2'){
+    if(isPlayer()){
       if(!state.wallets||typeof state.wallets!=='object')state.wallets={};
-      if(!state.wallets['demo-player2'])state.wallets['demo-player2']={balance:6767,items:[],equipped:null};
-      return state.wallets['demo-player2'];
+      if(!state.wallets[session.id])state.wallets[session.id]={balance:6767,items:[],equipped:null};
+      return state.wallets[session.id];
     }
     return {balance:0,items:[],equipped:null};
   }
-  function canSee(o){
-    if(!o||!session)return false;
-    if(session.role==='player')return (o.ownerId||'demo-player')===session.id;
-    if(session.role==='artist')return o.artistId===session.artistId;
-    if(session.role==='admin')return true;
-    if(session.role==='supervisor')return o.status==='Проверка'||!!o.supervisorHistory?.length;
+  function canSee(o,context='player'){
+    if(!o||!hasRole(context))return false;
+    if(context==='player')return (o.ownerId||'demo-player')===session.id;
+    if(context==='artist')return o.artistId===session.artistId;
+    if(context==='admin')return true;
+    if(context==='supervisor')return (o.supervisorId||'demo-supervisor')===session.id&&o.ownerId!==session.id&&(!session.artistId||o.artistId!==session.artistId);
     return false;
   }
+  const onStaffPage=()=>/(?:^|\/)staff\.html$/.test(location.pathname);
   function login(login,password){
-    const account=accounts.find(a=>a.id===String(login).trim().toLowerCase());
+    const account=accountFor(String(login).trim().toLowerCase());
     if(!account||password!=='demo1234')return false;
     session=account;
-    try{sessionStorage.setItem('ppl-demo-session',account.id);}catch{}
-    close();location.hash={player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'}[account.role];
+    try{localStorage.setItem(sessionKey,account.id);sessionStorage.removeItem(sessionKey);}catch{}
+    close();
+    if(onStaffPage()){ /* Staff page renders access guidance for player-only accounts. */ }
+    else if(account.roles.includes('player'))location.hash='orders';
+    else location.href='staff.html';
     window.dispatchEvent(new Event('shopchange'));return true;
   }
   function logout(){
-    session=null;try{sessionStorage.removeItem('ppl-demo-session');}catch{}
-    close();location.hash='home';window.dispatchEvent(new Event('shopchange'));
+    session=null;try{localStorage.removeItem(sessionKey);sessionStorage.removeItem(sessionKey);}catch{}
+    close();if(!onStaffPage())location.hash='home';window.dispatchEvent(new Event('shopchange'));
   }
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const name=id=>product(id)?.name||id;
@@ -215,18 +249,19 @@
           <label>Логин<input name="login" required autocomplete="username"></label>
           <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
           <button type="submit" class="plshop-btn plshop-primary">Войти</button><p class="plshop-error" role="status"></p>
-        </form><p class="plshop-muted">Игроки — demo-player, demo-player2<br>Скинмейкеры — demo-artist, demo-artist2<br>Супервайзер — demo-supervisor<br>Администратор — demo-admin</p><p class="plshop-muted">В деморежиме заказы Маброна ведёт Гамдав, заказы Клауди — Финнер. Авторство примеров в каталоге сохраняется.</p>`,{view:'login'});
+        </form><p class="plshop-muted">Игроки — demo-player, demo-player2<br>Скинмейкеры — demo-artist, demo-artist2<br>Супервайзер — demo-supervisor<br>Администратор — demo-admin<br>Маброн — demo-combo<br>Администратор с кабинетом игрока — demo-admin-player</p>`,{view:'login'});
       root.onsubmit=e=>{
         e.preventDefault();const f=e.target;if(f.id!=='ppl-login-form')return;
         if(!login(f.elements.login.value,f.elements.password.value))f.querySelector('[role=status]').textContent='Неверный логин или пароль.';
       };
       return;
     }
-    const role={player:'Игрок',artist:'Скинмейкер',supervisor:'Супервайзер',admin:'Администратор'}[session.role];
-    const route={player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'}[session.role];
-    show('Профиль',`<h3>${esc(session.name)}</h3><p class="plshop-muted">${role} · демонстрационный аккаунт</p>
+    const labels={player:'Игрок',artist:'Скинмейкер',supervisor:'Супервайзер',admin:'Администратор'};
+    show('Профиль',`<h3>${esc(session.name)}</h3><p class="plshop-muted">${session.roles.map(r=>labels[r]).join(' · ')} · демонстрационный аккаунт</p>
       ${isPlayer()?`<p>Баланс — ${money(walletState().balance)} токенов</p>`:''}
-      <div class="plshop-actions">${btn('Открыть кабинет','account-route','',true)}${isPlayer()?btn('Инвентарь','inventory'):''}${btn('Выйти','logout')}</div>`,{view:'profile',route});
+      <div class="plshop-actions">${isPlayer()?'<a class="plshop-btn plshop-primary" data-role-link href="index.html#orders">Кабинет игрока</a>':''}
+      ${session.roles.some(r=>r!=='player')?'<a class="plshop-btn" data-role-link href="staff.html">Рабочая панель</a>':''}
+      ${isPlayer()?btn('Инвентарь','inventory'):''}${btn('Выйти','logout')}</div>`,{view:'profile'});
   }
   function wallet(){if(!isPlayer()){profile();return;}show('Баланс',`<p class="plshop-price">${money(walletState().balance)} токенов</p><p class="plshop-muted">Демонстрационный баланс. Реальные платежи отключены.</p>`,{view:'wallet'});}
   function add(id,variant=0,model='Classic',uid=id){if(!walletState().items.some(i=>(i.uid||i.id)===uid))walletState().items.push({id,variant,model,uid});}
@@ -241,16 +276,16 @@
     else if(a==='toggle-preview'){c.preview=c.preview==='work'?'model':'work';updateArt();}
     else if(a==='rotate'){c.angle=(c.angle+Number(b.dataset.dir)+360)%360;updateArt();}
     else if(a==='checkout'){close();location.hash='checkout/'+c.id;}
-    else if(a==='buy'){if(!isPlayer()){profile();return;}const p=product(c.id);if(!p||walletState().items.some(i=>i.id===p.id)){inventory();return;} if(walletState().balance<p.price){show('Недостаточно токенов','<p>Покупка не выполнена.</p>');return;}walletState().balance-=p.price;add(p.id,c.variant,c.model);save();inventory();}
+    else if(a==='buy'){if(!isPlayer()){profile();return;}const p=product(c.id);if(!p||walletState().items.some(i=>i.id===p.id)){inventory();return;} if(walletState().balance<p.price){show('Недостаточно токенов','<p>Покупка не выполнена.</p>');return;}if(commit(()=>{walletState().balance-=p.price;add(p.id,c.variant,c.model);return true;}))inventory();else show('Не удалось сохранить покупку','<p>Повторите попытку после обновления страницы.</p>');}
     else if(a==='inventory')inventory();
     else if(a==='orders')orders();
     else if(a==='wallet')wallet();
     else if(a==='order')order(b.dataset.index);
-    else if(a==='equip'){const it=walletState().items[Number(b.dataset.index)];if(!it)return;const uid=it.uid||it.id;walletState().equipped=walletState().equipped===uid?null:uid;save();inventory();}
+    else if(a==='equip'){const it=walletState().items[Number(b.dataset.index)];if(!it)return;const uid=it.uid||it.id;if(commit(()=>{walletState().equipped=walletState().equipped===uid?null:uid;return true;}))inventory();else show('Не удалось сохранить изменение','<p>Повторите попытку после обновления страницы.</p>');}
     else if(a==='item-download'){
       const it=walletState().items[Number(b.dataset.index)];if(!it)return;
       const match=/^order-(\d+)$/.exec(it.uid||'');
-      const legacyIndex=state.orders.findIndex(o=>canSee(o)&&o.id===it.id&&o.status==='Выдан'&&o.legacy);
+      const legacyIndex=state.orders.findIndex(o=>canSee(o,'player')&&o.id===it.id&&o.status==='Выдан'&&o.legacy);
       const orderKey=match?match[1]:legacyIndex>=0?String(legacyIndex):null;
       const record=orderKey===null?null:orderRecord(orderKey);
       const ok=record?downloadOrder(orderKey):false;
@@ -267,7 +302,25 @@
       return bytes.slice(0,8)==='\x89PNG\r\n\x1a\n'&&bytes.slice(12,16)==='IHDR'&&uint(16)===64&&[32,64].includes(uint(20));
     }catch{return false;}
   }
-  function artistFor(id){return ['finner','cloudy'].includes(id)?'finner':'gamdav';}
+  function artistFor(id){return artists.some(a=>a.id===id)?id:['finner','cloudy'].includes(id)?'finner':'gamdav';}
+  function supervisorFor(artistId,ownerId){
+    return artistId==='finner'&&ownerId!=='demo-combo'?'demo-combo':'demo-supervisor';
+  }
+  function transition(o,status){
+    o.status=status;
+    o.timeline=[...(o.timeline||[]),{status,time:new Date().toISOString()}];
+  }
+  function timeline(o){
+    const allowed=['В очереди','В работе','Проверка','Доработка','Предпросмотр','Выдан'];
+    return Array.isArray(o.timeline)?o.timeline.filter(t=>t&&allowed.includes(t.status)&&typeof t.time==='string').slice(-100):[];
+  }
+  function migrateOrder(o){
+    if(!o)return o;
+    o.supervisorId=['demo-supervisor','demo-combo'].includes(o.supervisorId)&&o.supervisorId!==o.ownerId&&!(o.supervisorId==='demo-combo'&&o.artistId==='mabron')?o.supervisorId:'demo-supervisor';
+    o.timeline=timeline(o);
+    if(!o.timeline.length)o.timeline=[{status:o.status,time:''}];
+    return o;
+  }
   function history(value){
     return Array.isArray(value)?value.filter(m=>m&&typeof m.text==='string').slice(-100).map(m=>({text:m.text.slice(0,800),time:typeof m.time==='string'?m.time:''})):[];
   }
@@ -279,8 +332,8 @@
   function restoreDemo(o){
     const p=product(o.id);
     if(!p||p.type!=='skin')return null;
-    return {id:o.id,ownerId:o.ownerId==='demo-player2'?'demo-player2':'demo-player',artistId:artistFor(o.artistId||o.id),customer:'Игрок 1',price:p.price,
-      variant:0,model:o.model==='Slim'?'Slim':'Classic',brief:String(o.brief||'').slice(0,800),
+    return {id:o.id,ownerId:accountFor(o.ownerId)?.roles.includes('player')?o.ownerId:'demo-player',artistId:artistFor(o.artistId||o.id),customer:'Игрок 1',price:p.price,
+      supervisorId:o.supervisorId,timeline:timeline(o),variant:0,model:o.model==='Slim'?'Slim':'Classic',brief:String(o.brief||'').slice(0,800),
       status:['Проверка','Предпросмотр'].includes(o.status)&&!validURL(o.result)?'В работе':['В очереди','В работе','Проверка','Доработка','Предпросмотр','Выдан'].includes(o.status)?o.status:'В работе',
       revisions:Math.min(2,Math.max(0,Number(o.revisions)||0)),revisionText:String(o.revisionText||'').slice(0,800),
       pausedStatus:typeof o.pausedStatus==='string'?o.pausedStatus:'',supervisorNote:String(o.supervisorNote||'').slice(0,800),supervisorHistory:history(o.supervisorHistory),result:validURL(o.result)?o.result:'',resultName:String(o.resultName||'').slice(0,120),references:[]};
@@ -291,6 +344,7 @@
       status:'В работе',revisions:0,references:[],revisionText:'',supervisorNote:'',supervisorHistory:[],result:'',resultName:''};
   }
   if(!state.demo)state.demo=sample();
+  [state.demo,...state.orders].forEach(migrateOrder);
   const active=o=>['В работе','Проверка','Доработка','Предпросмотр'].includes(o.status);
   // The example predates new purchases. Each artist has an independent FIFO.
   const ordered=()=>[state.demo,...state.orders].filter(Boolean);
@@ -299,7 +353,7 @@
     for(const o of ordered()){
       if(!active(o))continue;
       const n=counts[o.artistId]||0;
-      if(n>=2){o.pausedStatus=o.status;o.status='В очереди';}
+      if(n>=2){o.pausedStatus=o.status;transition(o,'В очереди');}
       else counts[o.artistId]=n+1;
     }
   }
@@ -308,19 +362,20 @@
     for(const o of ordered())if(active(o))counts[o.artistId]=(counts[o.artistId]||0)+1;
     for(const o of ordered()){
       if(o.status!=='В очереди'||(counts[o.artistId]||0)>=2)continue;
-      o.status=['В работе','Проверка','Доработка','Предпросмотр'].includes(o.pausedStatus)?o.pausedStatus:'В работе';
+      transition(o,['В работе','Проверка','Доработка','Предпросмотр'].includes(o.pausedStatus)?o.pausedStatus:'В работе');
       o.pausedStatus='';counts[o.artistId]=(counts[o.artistId]||0)+1;
     }
   }
   normalizeCapacity();promote();
   // Persist the migrated records and the independent example without changing the wallet.
-  try{localStorage.setItem(key,JSON.stringify(state));}catch{}
+  try{snapshot=JSON.stringify(state);localStorage.setItem(key,snapshot);}catch{snapshot=null;}
   function commit(change){
+    if(!fresh())return false;
     const previous=JSON.stringify(state);
     try{
       if(!change())return false;
       promote();
-      localStorage.setItem(key,JSON.stringify(state));
+      const raw=JSON.stringify(state);localStorage.setItem(key,raw);snapshot=raw;
     }catch{state=JSON.parse(previous);return false;}
     window.dispatchEvent(new Event('shopchange'));return true;
   }
@@ -329,7 +384,7 @@
     if(!isPlayer()||!p||p.type!=='skin'||!['Classic','Slim'].includes(model)||typeof brief!=='string'||!brief.trim()||walletState().balance<p.price)return false;
     const ok=commit(()=>{
       walletState().balance-=p.price;
-      state.orders.push({id,ownerId:session.id,artistId:artistFor(id),customer:session.name,price:p.price,variant:0,model,brief:brief.trim().slice(0,800),references:Array.isArray(references)?references:[],status:'В очереди',revisions:0,revisionText:'',supervisorNote:'',supervisorHistory:[],result:'',resultName:''});
+      state.orders.push({id,ownerId:session.id,artistId:artistFor(id),supervisorId:supervisorFor(artistFor(id),session.id),timeline:[{status:'В очереди',time:new Date().toISOString()}],customer:session.name,price:p.price,variant:0,model,brief:brief.trim().slice(0,800),references:Array.isArray(references)?references:[],status:'В очереди',revisions:0,revisionText:'',supervisorNote:'',supervisorHistory:[],result:'',resultName:''});
       return true;
     });
     if(ok)location.hash='orders';return ok;
@@ -340,51 +395,52 @@
     if(!/^(0|[1-9]\d*)$/.test(value))return null;
     const i=Number(value);return Number.isSafeInteger(i)?state.orders[i]||null:null;
   }
-  function publicOrder(key){
-    const value=String(key),o=orderRecord(value);if(!canSee(o))return null;
+  function publicOrder(key,context='player'){
+    const value=String(key),o=orderRecord(value);if(!canSee(o,context))return null;
     const references=Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5).map(r=>({id:r.id,name:r.name,type:typeof r.type==='string'?r.type:'',size:Number.isFinite(r.size)?r.size:0,storage:r.storage==='idb'?'idb':'local'})):[];
     const waiting=ordered().filter(x=>x.status==='В очереди'&&x.artistId===o.artistId);
     const result={...o,key:value,number:value==='demo'?'ДЕМО':Number(value)+1,references,queuePosition:o.status==='В очереди'?waiting.indexOf(o)+1:0,demo:value==='demo'};
-    if(session.role==='player'&&!['Предпросмотр','Выдан'].includes(o.status)){result.result='';result.resultName='';}
-    if(session.role==='artist'&&o.status==='В очереди'){result.brief='';result.references=[];result.result='';result.resultName='';result.revisionText='';result.supervisorNote='';result.supervisorHistory=[];}
+    if(context==='player'&&!['Предпросмотр','Выдан'].includes(o.status)){result.result='';result.resultName='';}
+    if(context==='artist'&&o.status==='В очереди'){result.brief='';result.references=[];result.result='';result.resultName='';result.revisionText='';result.supervisorNote='';result.supervisorHistory=[];}
     return result;
   }
-  function getOrders(){return [...state.orders.map((o,i)=>publicOrder(String(i))),publicOrder('demo')].filter(Boolean);}
+  function getOrders(context='player'){return [...state.orders.map((o,i)=>publicOrder(String(i),context)),publicOrder('demo',context)].filter(Boolean);}
   function orderAction(key,action,text=''){
-    const o=orderRecord(key);if(!isPlayer()||!canSee(o)||o.status!=='Предпросмотр'||!validURL(o.result)&&!o.legacy)return false;
-    if(action==='approve')return commit(()=>{o.status='Выдан';if(String(key)!=='demo')add(o.id,o.variant,o.model,'order-'+key);return true;});
+    const o=orderRecord(key);if(!isPlayer()||!canSee(o,'player')||o.status!=='Предпросмотр'||!validURL(o.result)&&!o.legacy)return false;
+    if(action==='approve')return commit(()=>{transition(o,'Выдан');if(String(key)!=='demo')add(o.id,o.variant,o.model,'order-'+key);return true;});
     if(action==='revision'&&o.revisions<2&&typeof text==='string'&&text.trim())return commit(()=>{
-      o.revisionText=text.trim().slice(0,800);o.revisions++;o.status='Доработка';o.result='';o.resultName='';o.supervisorNote='';o.legacy=false;return true;
+      o.revisionText=text.trim().slice(0,800);o.revisions++;transition(o,'Доработка');o.result='';o.resultName='';o.supervisorNote='';o.legacy=false;return true;
     });
     return false;
   }
   async function submitResult(key,file,artistId){
     const o=orderRecord(key);
-    if(session?.role!=='artist'||session.artistId!==artistId||!o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Заказ недоступен для отправки.');
+    if(!hasRole('artist')||session.artistId!==artistId||!o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Заказ недоступен для отправки.');
     if(!file||file.size>65536||file.size<24)throw new Error('Выберите PNG размером до 64 КБ.');
     const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*;base64,/, 'data:image/png;base64,'));reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file);});
     if(!validURL(data))throw new Error('Нужен PNG размером 64×64 или 64×32.');
     await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>img.naturalWidth===64&&[32,64].includes(img.naturalHeight)?resolve():reject(new Error('Неверный размер PNG.'));img.onerror=()=>reject(new Error('PNG повреждён.'));img.src=data;});
-    if(session?.role!=='artist'||session.artistId!==artistId||orderRecord(key)!==o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Состояние заказа изменилось.');
-    if(!commit(()=>{o.result=data;o.resultName=String(file.name||'skin.png').slice(0,120);o.legacy=false;o.status='Проверка';return true;}))throw new Error('Не удалось сохранить PNG. Хранилище заполнено.');
+    if(!hasRole('artist')||session.artistId!==artistId||orderRecord(key)!==o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Состояние заказа изменилось.');
+    if(!commit(()=>{o.result=data;o.resultName=String(file.name||'skin.png').slice(0,120);o.legacy=false;transition(o,'Проверка');return true;}))throw new Error('Не удалось сохранить PNG. Хранилище заполнено.');
     return true;
   }
   function staffAction(key,action,payload={}){
     const o=orderRecord(key);if(!o)return false;
-    if(action==='assign'&&session?.role==='admin'&&payload.role==='admin'&&o.status==='В очереди'&&['gamdav','finner'].includes(payload.artistId))return commit(()=>{o.artistId=payload.artistId;o.pausedStatus='';return true;});
-    if(session?.role!=='supervisor'||payload.role!=='supervisor'||o.status!=='Проверка'||!validURL(o.result))return false;
-    if(action==='return'&&typeof payload.comment==='string'&&payload.comment.trim())return commit(()=>{
-      reviewNote(o,payload.comment);o.status='Доработка';o.result='';o.resultName='';return true;
+    if(action==='assign'&&canSee(o,'admin')&&payload.role==='admin'&&o.status==='В очереди'&&artists.some(a=>a.id===payload.artistId))return commit(()=>{
+      o.artistId=payload.artistId;o.supervisorId=supervisorFor(o.artistId,o.ownerId);o.pausedStatus='';return true;
     });
-    if(action==='approve')return commit(()=>{reviewNote(o,payload.comment||'Результат одобрен супервайзером.');o.status='Предпросмотр';return true;});
+    if(!canSee(o,'supervisor')||payload.role!=='supervisor'||o.status!=='Проверка'||!validURL(o.result))return false;
+    if(action==='return'&&typeof payload.comment==='string'&&payload.comment.trim())return commit(()=>{
+      reviewNote(o,payload.comment);transition(o,'Доработка');o.result='';o.resultName='';return true;
+    });
+    if(action==='approve')return commit(()=>{reviewNote(o,payload.comment||'Результат одобрен супервайзером.');transition(o,'Предпросмотр');return true;});
     return false;
   }
-  function getMessages(key,channel){
+  function getMessages(key,channel,context='player'){
     const o=orderRecord(key);
-    if(!canSee(o)||!['artist','manager'].includes(channel)||session.role==='supervisor'||session.role==='artist'&&channel!=='artist'||session.role==='admin'&&channel!=='manager')return [];
+    if(!canSee(o,context)||!['artist','manager'].includes(channel)||context==='supervisor'||context==='artist'&&(channel!=='artist'||o.status==='В очереди')||context==='admin'&&channel!=='manager')return [];
     const k=String(key)+':'+channel, list=state.chats[k];
     if(Array.isArray(list))return list.filter(m=>m&&typeof m.text==='string').slice(-200);
-    // Preserve messages saved by the earlier client page.
     try{
       const old=JSON.parse(localStorage.getItem('ppl-order-chats-v1')||'{}')[k];
       return Array.isArray(old)?old.filter(m=>m&&typeof m.text==='string').slice(-200).map(m=>({text:m.text.slice(0,2000),time:m.time,actor:m.actor||'player'})):[];
@@ -392,33 +448,32 @@
   }
   function sendOrderMessage(key,channel,text,actor,artistId){
     const o=orderRecord(key);
-    if(!canSee(o)||session.role!==actor||!['artist','manager'].includes(channel)||!['player','artist','admin'].includes(actor)||typeof text!=='string'||!text.trim())return false;
-    if(actor==='artist'&&(channel!=='artist'||artistId!==o.artistId||artistId!==session.artistId))return false;
+    if(!canSee(o,actor)||!['player','artist','admin'].includes(actor)||!['artist','manager'].includes(channel)||typeof text!=='string'||!text.trim())return false;
+    if(actor==='artist'&&(channel!=='artist'||artistId!==o.artistId||o.status==='В очереди'))return false;
     if(actor==='admin'&&channel!=='manager')return false;
-    const k=String(key)+':'+channel, messages=getMessages(key,channel);
-    const previous=state.chats[k];
-    state.chats[k]=[...messages,{text:text.trim().slice(0,2000),time:new Date().toISOString(),actor}].slice(-200);
-    try{localStorage.setItem('pepeland-shop-v1',JSON.stringify(state));return true;}catch{if(previous===undefined)delete state.chats[k];else state.chats[k]=previous;return false;}
+    const k=String(key)+':'+channel, messages=getMessages(key,channel,actor);
+    return commit(()=>{state.chats[k]=[...messages,{text:text.trim().slice(0,2000),time:new Date().toISOString(),actor}].slice(-200);return true;});
   }
   function downloadOrder(key){
-    const o=orderRecord(key);if(!isPlayer()||!canSee(o)||o.status!=='Выдан')return false;
+    const o=orderRecord(key);if(!isPlayer()||!canSee(o,'player')||o.status!=='Выдан')return false;
     const url=validURL(o.result)?o.result:o.legacy?window.skinPNG?.(o.id,o.variant,o.model):null;
     if(!url)return false;
     const link=document.createElement('a');link.href=url;link.download=validURL(o.result)?(o.resultName||'skin.png'):o.id+'-legacy-demo.png';link.click();return true;
   }
   function openOrder(key){
-    if(!canSee(orderRecord(key)))return;
+    if(!canSee(orderRecord(key),'player'))return;
     close();location.hash='order/'+encodeURIComponent(String(key));
   }
   window.addEventListener('storage',event=>{
+    if(event.key===sessionKey){session=accountFor(event.newValue);close();window.dispatchEvent(new Event('shopchange'));return;}
     if(event.key!==key||!event.newValue)return;
     try{
-      const before=JSON.stringify([state.orders,state.demo,state.balance,state.items,state.equipped,state.wallets]);
-      state=restore(JSON.parse(event.newValue));if(!state.demo)state.demo=sample();
+      const before=JSON.stringify(state);
+      refreshFromStorage(event.newValue);
       normalizeCapacity();promote();
-      if(before!==JSON.stringify([state.orders,state.demo,state.balance,state.items,state.equipped,state.wallets]))window.dispatchEvent(new Event('shopchange'));
+      if(before!==JSON.stringify(state))window.dispatchEvent(new Event('shopchange'));
     }catch{}
   });
-  window.shop={getSession,login,logout,getOrders,getOrder:publicOrder,orderAction,staffAction,submitResult,getMessages,sendOrderMessage,downloadOrder,placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder,ordersMarkup,inventory,orders,profile,wallet,balance:()=>walletState().balance,count:()=>walletState().items.length,equipped:()=>walletState().items.find(i=>(i.uid||i.id)===walletState().equipped)?.id||'gamdav',close};
+  window.shop={getSession,hasRole,getArtists,login,logout,getOrders,getOrder:publicOrder,orderAction,staffAction,submitResult,getMessages,sendOrderMessage,downloadOrder,placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder,ordersMarkup,inventory,orders,profile,wallet,balance:()=>walletState().balance,count:()=>walletState().items.length,equipped:()=>walletState().items.find(i=>(i.uid||i.id)===walletState().equipped)?.id||'gamdav',close};
 })();
 
