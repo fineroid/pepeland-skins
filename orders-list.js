@@ -11,6 +11,7 @@
     'Оформлен':square(soft),
     'В очереди':square(dark),
     'В работе':triangle(teal),
+    'Доработка':triangle(soft),
     'Проверка':triangle(dark),
     'Предпросмотр':square(teal),
     'Выдан':octagon(teal)
@@ -31,10 +32,10 @@
       return '<a class="ppl-tile ppl-order-tile" href="#order/'+encodeURIComponent(o.key)+'" aria-label="'+esc((o.demo?'Демонстрационный заказ':'Заказ № '+o.number)+' · '+p.name+' · '+status)+'">'+
         '<span class="ppl-tile-light" aria-hidden="true"></span>'+render+
         '<span class="ppl-order-tile-top"><span class="ppl-order-tile-kicker">'+(o.demo?'Пример · Заказ № ':'Заказ № ')+esc(o.number)+'</span><span class="ppl-order-tile-name">'+esc(p.name)+'</span></span>'+
-        '<span class="ppl-order-tile-status">'+stage.icon+'<span class="ppl-order-tile-status-label">'+esc(status)+'</span></span></a>';
+        '<span class="ppl-order-tile-status">'+stage.icon+'<span class="ppl-order-tile-status-label">'+esc(status)+(o.queuePosition?' · № '+esc(o.queuePosition):'')+'</span></span></a>';
     }).join('');
     main.innerHTML='<section class="ppl-orders-page" aria-label="Мои заказы">'+
-      (validOrders.some(o=>o.demo)?'<p class="ppl-orders-demo-note">Пока заказов нет. Ниже демонстрационный пример: можно посмотреть, как будет работать заказ.</p>':'')+
-      '<div class="ppl-orders-grid">'+cards+'</div></section>';
+      '<p class="ppl-orders-demo-note">Демо — данные остаются в этом браузере</p>'+
+      (cards?'<div class="ppl-orders-grid">'+cards+'</div>':'<div class="ppl-empty-orders"><h2>Пока заказов нет</h2><a class="flow-back" href="#home">Перейти к товарам →</a></div>')+'</section>';
   };
 })();

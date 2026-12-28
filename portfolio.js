@@ -11,9 +11,9 @@
   function rotateY(v,t){const c=Math.cos(t),s=Math.sin(t);return [v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c];}
   const add=(a,b)=>a.map((v,i)=>v+b[i]);
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-  function mountPortfolio(host,p){
+  function mountPortfolio(host,p,explicit=null){
     if(!host||!p)return;
-    const provided=window.portfolioSkins?.[p.id];
+    const provided=explicit||window.portfolioSkins?.[p.id];
     const skins=Array.isArray(provided)&&provided.length?provided.slice(0,4):Array.from({length:4},(_,i)=>({name:p.author||p.name,slim:false}));
     const ids=['gamdav','finner','mabron','cloudy'];
     const first=Math.max(0,ids.indexOf(p.id));
@@ -33,6 +33,7 @@
     if(!ctx)return;
     const thumbs=root.querySelector('.pf-thumbs'),walkButton=root.querySelector('.pf-walk');
     root.querySelector('.pf-count').textContent=skins.length+' '+(skins.length===1?'образ':'образа');
+    if(explicit){root.querySelector('.ppl-portfolio-head h2').textContent='3D-предпросмотр';root.querySelector('.pf-count').hidden=true;root.querySelector('.pf-layout').style.gridTemplateColumns='minmax(0,1fr)';thumbs.hidden=true;thumbs.style.display='none';}
     const shades=new Map();
     let index=0, yaw=.45,pitch=-.18,walking=false,raf=0,texture=null,drag=null,disposed=false,phase=0;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -118,7 +119,7 @@
     function setWalk(value){walking=value;walkButton.setAttribute('aria-pressed',String(value));animate();}
     function label(i){
       const skin=skins[i],nick=skin.name||p.name||p.author||'Скин';
-      return nick+' · Образ '+(i+1)+(loads[i].demo?' · Демо':'');
+      return explicit?nick:nick+' · Образ '+(i+1)+(loads[i].demo?' · Демо':'');
     }
     function updateLabels(i){
       const button=thumbs.children[i];
@@ -155,7 +156,7 @@
         };
         img.onerror=()=>{
           if(disposed)return;
-          if(!isDemo)load(demoSource(i),true);
+          if(!isDemo&&!explicit)load(demoSource(i),true);
           else{loads[i].failed=true;updateLabels(i);if(index===i)draw();}
         };
         img.src=src;
@@ -194,4 +195,14 @@
     select(0);
   }
   window.mountPortfolio=mountPortfolio;
+  window.mountOrderSkinPreview=(host,order)=>{
+    if(!host||!order||!/^data:image\/png;base64,/.test(order.result||''))return;
+    const img=new Image();
+    img.onload=()=>{
+      if(!host.isConnected)return;
+      if(img.naturalHeight!==64){host.textContent='Для PNG 64×32 доступен просмотр текстуры выше.';return;}
+      mountPortfolio(host,{id:order.id,name:'Результат'},[{name:'Результат заказа',src:order.result,slim:order.model==='Slim'}]);
+    };img.src=order.result;
+  };
 })();
+

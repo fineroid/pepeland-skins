@@ -41,12 +41,19 @@ function categoryCard(type){
 }
 function render(){
  const parts=route.split('/'),category=parts[0]==='category'?categories[parts[1]]:null;
- const inOrders=route==='orders'||parts[0]==='order';
+ const inStaff=['artist','admin','supervisor'].includes(parts[0]);
+ const inOrders=route==='orders'||parts[0]==='order'||inStaff;
  const activeOrder=parts[0]==='order'?window.shop.getOrder(parts[1]):null;
  const item=['product','checkout'].includes(parts[0])?window.products.find(p=>p.id===parts[1]&&p.type==='skin'):null;
  document.body.classList.toggle('show-catalog-wave',!inOrders);
  document.querySelectorAll('[data-section]').forEach(a=>{const active=a.dataset.section===(inOrders?'orders':'home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(item){
+ if(parts[0]==='artist'){
+   window.showArtistPanel(main, parts[1]||null);
+ }else if(parts[0]==='supervisor'){
+   window.showSupervisorPanel(main, parts[1]||null);
+ }else if(parts[0]==='admin'){
+   window.showAdminPanel(main, parts[1]||null);
+ }else if(item){
    main.innerHTML='';
    window.showSkinDetail(main,item);
    const content=main.querySelector('.skin-flow .flow-content');
@@ -82,7 +89,17 @@ window.closeSkinCheckoutRoute=()=>{
 function handleRoute(){
  let next=location.hash.slice(1)||'home';
  const parts=next.split('/');
- const valid=['home','orders','category/suit','category/band'].includes(next)||
+ const required=({orders:'player',order:'player',checkout:'player',artist:'artist',supervisor:'supervisor',admin:'admin'})[parts[0]];
+ const session=window.shop.getSession?.();
+ if(required&&session?.role!==required){
+   const fallback=session?({player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'})[session.role]:'home';
+   history.replaceState(null,'','#'+fallback);
+   if(route!==fallback)handleRoute();
+   if(!session)window.shop.profile();
+   return;
+ }
+ const valid=['home','orders','category/suit','category/band','artist','admin','supervisor'].includes(next)||
+   (['artist','admin','supervisor'].includes(parts[0])&&parts.length===2&&!!window.shop.getOrder(parts[1]))||
    (parts.length===2&&['product','checkout'].includes(parts[0])&&window.products.some(p=>p.type==='skin'&&p.id===parts[1]))||
    (parts[0]==='order'&&(parts.length===2||(parts.length===3&&parts[2]==='manager'))&&!!window.shop.getOrder(parts[1]));
  if(!valid){next='home';history.replaceState(null,'','#home')}
@@ -122,6 +139,7 @@ measureHeader();
 if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);
 else window.addEventListener('resize',measureHeader);
 window.addEventListener('hashchange',handleRoute);
-window.addEventListener('shopchange',()=>{if(route==='orders'||route.startsWith('order/'))render();else syncAccount()});
+window.addEventListener('shopchange',()=>{if(route==='orders'||route.startsWith('order/')||/^(artist|admin|supervisor)(\/|$)/.test(route))render();else syncAccount()});
 handleRoute();
 })();
+

@@ -3,7 +3,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const CHAT_KEY = 'ppl-order-chats-v1';
   const draftKey = key => CHAT_KEY + ':draft:' + key;
-  const artistName = order => (window.products||[]).find(p=>p.id===order.id)?.author || 'Скинмейкер';
+  const artistName = order => (window.products||[]).find(p=>p.id===order.artistId)?.author || 'Скинмейкер';
   const indexFor = status => status === 'Выдан' ? 2 : status === 'Предпросмотр' ? 1 : 0;
   const routeFor = order => '#order/' + encodeURIComponent(order.key);
   const titleFor = order => 'Заказ № ' + order.number;
@@ -57,12 +57,12 @@
         const bubble = document.createElement('article');
         bubble.className='od-bubble';
         const text=document.createElement('p');text.textContent=item.text;
-        const meta=document.createElement('span');meta.textContent=['Вы',clock(item.time)].filter(Boolean).join(' · ');
+        const meta=document.createElement('span');meta.textContent=[item.actor==='artist'?artistName(order):item.actor==='admin'?'Менеджер':'Вы',clock(item.time)].filter(Boolean).join(' · ');
         bubble.append(text,meta);log.append(bubble);
       }
       log.scrollTop=log.scrollHeight;
     }
-    renderMessages(messagesFor(readChats(),key));
+    renderMessages(window.shop.getMessages(order.key,manager?'manager':'artist'));
     const field=form.elements.message;
     try{field.value=(localStorage.getItem(draftKey(key))||'').slice(0,2000);}catch{}
     field.addEventListener('input',()=>{try{localStorage.setItem(draftKey(key),field.value);}catch{}});
@@ -70,15 +70,10 @@
       e.preventDefault();
       const field=form.elements.message, text=field.value.trim();
       if(!text)return;
-      const chats=readChats();
-      const items=messagesFor(chats,key);
-      items.push({text:text.slice(0,2000),time:new Date().toISOString()});
-      try{
-        localStorage.setItem(CHAT_KEY,JSON.stringify({...chats,[key]:items.slice(-200)}));
-      }catch{
-        status.textContent='Не удалось сохранить сообщение. Ваш текст остался в поле.';
-        return;
+      if(!window.shop.sendOrderMessage(order.key,manager?'manager':'artist',text,'player')){
+        status.textContent='Не удалось сохранить сообщение. Ваш текст остался в поле.';return;
       }
+      const items=window.shop.getMessages(order.key,manager?'manager':'artist');
       field.value='';
       try{localStorage.removeItem(draftKey(key));}catch{}
       status.textContent='Сохранено только на этом устройстве.';
@@ -92,12 +87,11 @@
   }
   function actions(order) {
     const active=indexFor(order.status), remaining=Math.max(0,2-(Number(order.revisions)||0));
-    if(active===0)return '<button type="button" class="od-secondary" data-order-action="preview">Открыть демопредпросмотр</button>';
-    if(active===2)return '<button type="button" class="od-primary" data-order-action="download">Скачать PNG</button>';
-    const art=window.skinArt?.(order.id,0,order.variant||0,order.model||'Classic') || '';
-    return '<div class="od-preview-art">'+art+'</div><div class="od-actions"><button type="button" class="od-primary" data-order-action="approve">Одобрить и получить PNG</button>'+
+    if(active===2)return (order.result?'<div class="od-preview-art"><img src="'+esc(order.result)+'" alt="Выданный PNG скина" style="image-rendering:pixelated;max-width:100%;width:320px"></div>':'')+(order.legacy?'<p>У старого заказа нет сохранённого файла. Доступен демонстрационный PNG.</p>':'')+(order.result?'<a class="od-primary" href="'+esc(order.result)+'" download="'+esc(order.resultName||'skin.png')+'">Скачать PNG</a>':'<button type="button" class="od-primary" data-order-action="download">Скачать PNG</button>');
+    if(order.status!=='Предпросмотр'||!order.result)return '<p>Предпросмотр появится после проверки результата.</p>';
+    return '<div class="od-preview-art"><img src="'+esc(order.result)+'" alt="PNG скина после проверки" style="image-rendering:pixelated;max-width:100%;width:320px"></div><div class="od-actions"><button type="button" class="od-primary" data-order-action="approve">Одобрить и получить PNG</button>'+
       (remaining?'<button type="button" class="od-secondary" data-order-action="revision">Запросить правку</button>':'<small>Лимит правок исчерпан</small>')+
-      '</div>'+(remaining?'<form class="od-revision-form" hidden><label for="od-revision">Что исправить по ТЗ?</label><textarea id="od-revision" name="revision" maxlength="800" required rows="3"></textarea><div class="od-actions"><button class="od-primary" type="submit">Отправить демозапрос</button><button type="button" class="od-secondary" data-order-action="cancel-revision">Отмена</button></div></form>':'');
+      '</div>'+(remaining?'<form class="od-revision-form" hidden><label for="od-revision">Что исправить по ТЗ?</label><textarea id="od-revision" name="revision" maxlength="800" required rows="3"></textarea><div class="od-actions"><button class="od-primary" type="submit">Отправить запрос</button><button type="button" class="od-secondary" data-order-action="cancel-revision">Отмена</button></div></form>':'');
   }
   const glyphs={
     box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"/>',
@@ -115,13 +109,13 @@
     return String(p.price)+(p.currency?' '+String(p.currency):'');
   }
   function summary(order,p,manager=false){
-    const preview=indexFor(order.status)===1;
+    const preview=order.status==='Предпросмотр';
     const actionPanel=manager||preview?'':'<div class="od-action-panel">'+actions(order)+'<p class="od-error" role="status"></p></div>';
     return '<div class="od-cards"><section class="od-panel od-product">'+cardHead('box','Товар')+
       '<div class="od-product-body"><div class="od-tile">'+(p?.render ? '<img src="'+esc(p.render)+'" alt="" class="od-product-render">' : '<div class="od-card-fallback">Скин</div>')+'</div>'+
       '<div class="od-summary-text"><h3>'+esc(p?.name||'Скин на заказ')+'</h3></div></div>'+
       '<div class="od-field od-price"><span>Стоимость</span><strong>'+esc(priceFor(p))+'</strong></div></section>'+
-      '<section class="od-panel od-tracking">'+cardHead('clock','Статус заказа')+currentStatus(order)+(preview?'':actionPanel)+'</section>'+
+      '<section class="od-panel od-tracking">'+cardHead('clock','Статус заказа')+currentStatus(order)+(order.queuePosition?'<p>Место в очереди · '+esc(order.queuePosition)+'</p>':'')+(preview?'':actionPanel)+'</section>'+
       '<section class="od-panel od-parameters">'+cardHead('sliders','Параметры')+
       '<div class="od-field"><span>Модель рук</span><strong>'+(order.model==='Slim'?'Тонкие руки':'Классические руки')+'</strong></div>'+
       '<div class="od-field"><span>Правки</span><strong>'+Math.max(0,Math.min(2,Number(order.revisions)||0))+' из 2</strong></div></section></div>'+
@@ -136,25 +130,20 @@
     main.innerHTML='<section class="skin-flow od-page" aria-label="'+esc(titleFor(order))+'">'+
       '<div class="od-page-navigation"><a class="flow-back" href="'+(manager?routeFor(order):'#orders')+'">← '+(manager?'Назад к заказу':'Все заказы')+'</a>'+
       '<header class="od-page-head"><div><h1>'+esc(titleFor(order))+(manager?' · Менеджер':'')+'</h1></div></header></div>'+
+      '<p class="ppl-orders-demo-note">Демо — данные остаются в этом браузере</p>' +
       (manager?'<div class="od-workspace"><div class="od-details">'+summary(order,product,true)+'</div>'+chatMarkup(order,true)+'</div>':
         '<div class="od-workspace"><div class="od-details">'+summary(order,product)+orderMarkup(order)+'</div>'+chatMarkup(order,false)+'</div>')+'</section>';
     const root=main.querySelector('.od-page');
     if(!manager && Array.isArray(order.references) && order.references.length)window.showOrderReferences?.(root.querySelector('.od-brief'),order.references);
     bindChat(root,order,manager);
     if(manager)return;
-    const track=root.querySelector('.od-action-panel'), revision=track.querySelector('.od-revision-form'), status=track.querySelector('.od-error');
+    const track=root.querySelector('.od-action-panel')||root.querySelector('.od-tracking .od-action-panel'), revision=track?.querySelector('.od-revision-form'), status=track?.querySelector('.od-error');
+    if(!track)return;
     function act(action,text='') {
       if(!window.shop?.orderAction?.(String(order.key),action,text)){
-        status.textContent='Не удалось изменить заказ.';
-        return;
+        status.textContent='Не удалось изменить заказ.';return;
       }
-      // A store change may have already caused the router to render fresh state.
-      if(!root.isConnected)return;
-      const next={...order};
-      if(action==='preview')next.status='Предпросмотр';
-      if(action==='approve')next.status='Выдан';
-      if(action==='revision'){next.status='В работе (демо)';next.revisions=Math.min(2,(Number(order.revisions)||0)+1);next.revisionText=text;}
-      window.showOrderDetail(main,next,false);
+      if(root.isConnected)window.showOrderDetail(main,window.shop.getOrder(order.key),false);
     }
     track.addEventListener('click',event=>{
       const action=event.target.closest('[data-order-action]')?.dataset.orderAction;
@@ -174,3 +163,4 @@
     });
   };
 })();
+

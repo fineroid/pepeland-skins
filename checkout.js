@@ -116,7 +116,7 @@
       </form>
       <section class="ppl-pay-body" hidden>
       <h3>Способ оплаты</h3>
-      <div class="ppl-pay-person"><img src="assets/profile.png" alt=""><div><strong>Gamdav_</strong><span>Покупка для себя</span></div></div>
+      <div class="ppl-pay-person"><img src="assets/profile.png" alt=""><div><strong>${esc(window.shop.getSession?.()?.name||'Демо-игрок')}</strong><span>Покупка для себя</span></div></div>
       <div class="ppl-methods">
       ${[['balance','Демобаланс',''],['sbp','СБП','Демо'],['card','Банковская карта','Демо']].map(([value,title,note],i)=>`<label${i===0?' class="ppl-pay-wallet"':''}><input type="radio" name="payment" value="${value}" ${i===0?'checked':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${i===0?'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6v4h6"/>':i===1?'<path d="M3 3v8l7-4z M3 13v8l7-4z M13 4l8 8-8 8v-5l3-3-3-3z"/>':'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>'}</svg><span><strong>${title}</strong><small${i===0?' class="ppl-pay-balance"':''}>${note}</small></span></label>`).join('')}
       </div>
@@ -239,3 +239,4 @@
     };
   };
 })();
+

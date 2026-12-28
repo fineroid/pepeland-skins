@@ -15,8 +15,9 @@
     ['goldband','Золотая повязка','PepeLand','band',0,'токенов']
   ].map(([id,name,author,type,price,currency]) => ({id,name,author,type,price,currency,render:renders[id]||null,description:type==='skin'?'Авторский скин по индивидуальному ТЗ.':type==='suit'?'Готовый костюм для инвентаря.':'Бесплатный аксессуар для персонажа.'}));
   window.products = products;
+  const product=id=>products.find(p=>p.id===id);
   const key='pepeland-shop-v1';
-  const initial=()=>({balance:6767,items:[],equipped:null,orders:[]});
+  const initial=()=>({balance:6767,items:[],equipped:null,orders:[],demo:null,chats:{},wallets:{}});
   let state=initial();
   function restore(saved){
     if(!saved||!Array.isArray(saved.items)||!Array.isArray(saved.orders))return initial();
@@ -32,11 +33,13 @@
       uids.add(uid);
       items.push({id:it.id,uid,variant:variant(it.variant),model:model(it.model)});
     }
-    const statuses=['В работе (демо)','Предпросмотр','Выдан'];
+    const statuses=['В очереди','В работе','Проверка','Доработка','Предпросмотр','Выдан'];
     const orderIndexes=new Map();
     const orders=saved.orders.map((o,index)=>o&&known(o.id)&&products.find(p=>p.id===o.id).type==='skin'?(orderIndexes.set(index,orderIndexes.size),{
-      id:o.id,variant:variant(o.variant),model:model(o.model),brief:string(o.brief),
-      status:statuses.includes(o.status)?o.status:statuses[0],
+      id:o.id,ownerId:o.ownerId==='demo-player2'?'demo-player2':'demo-player',variant:variant(o.variant),model:model(o.model),brief:string(o.brief),
+      status:o.status==='Предпросмотр'&&!validURL(o.result)?'В работе':statuses.includes(o.status)?o.status:o.status==='В работе (демо)'?'В работе':'В очереди',
+      artistId:artistFor(o.artistId||o.id),customer:o.ownerId==='demo-player2'?'Игрок 2':'Игрок 1',price:products.find(p=>p.id===o.id).price,
+      pausedStatus:statuses.includes(o.pausedStatus)?o.pausedStatus:'',supervisorNote:string(o.supervisorNote),supervisorHistory:history(o.supervisorHistory),result:validURL(o.result)?o.result:'',resultName:string(o.resultName),legacy:o.legacy===true||o.status==='Выдан'&&!o.result,
       revisions:Number.isInteger(o.revisions)?Math.max(0,Math.min(2,o.revisions)):0,
       revisionText:string(o.revisionText),support:string(o.support),references:Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5):[]
     }):null).filter(Boolean);
@@ -47,14 +50,54 @@
       item.uid=orderIndexes.has(index)&&orders[orderIndexes.get(index)].id===item.id?'order-'+orderIndexes.get(index):item.id;
       if(equipped===oldUid)equipped=item.uid;
     }
-    return {balance:Number.isFinite(saved.balance)&&saved.balance>=0?saved.balance:initial().balance,
+    return {wallets:saved.wallets&&typeof saved.wallets==='object'?saved.wallets:{},demo:saved.demo&&typeof saved.demo==='object'?restoreDemo(saved.demo):null,chats:saved.chats&&typeof saved.chats==='object'?saved.chats:{},balance:Number.isFinite(saved.balance)&&saved.balance>=0?saved.balance:initial().balance,
       items:items.filter((it,i)=>items.findIndex(other=>other.uid===it.uid)===i),orders,
       equipped:items.some(it=>it.uid===equipped)?equipped:null};
   }
   try { state=restore(JSON.parse(localStorage.getItem(key))); } catch {}
   function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{} window.dispatchEvent(new Event('shopchange'));}
+  const accounts=[
+    {id:'demo-player',role:'player',name:'Игрок 1'},
+    {id:'demo-player2',role:'player',name:'Игрок 2'},
+    {id:'demo-artist',role:'artist',name:'Гамдав',artistId:'gamdav'},
+    {id:'demo-artist2',role:'artist',name:'Финнер',artistId:'finner'},
+    {id:'demo-supervisor',role:'supervisor',name:'Супервайзер'},
+    {id:'demo-admin',role:'admin',name:'Администратор'}
+  ];
+  let session=null;
+  try{session=accounts.find(a=>a.id===sessionStorage.getItem('ppl-demo-session'))||null;}catch{}
+  const getSession=()=>session?{...session}:null;
+  const isPlayer=()=>session?.role==='player';
+  function walletState(){
+    if(session?.id==='demo-player')return state;
+    if(session?.id==='demo-player2'){
+      if(!state.wallets||typeof state.wallets!=='object')state.wallets={};
+      if(!state.wallets['demo-player2'])state.wallets['demo-player2']={balance:6767,items:[],equipped:null};
+      return state.wallets['demo-player2'];
+    }
+    return {balance:0,items:[],equipped:null};
+  }
+  function canSee(o){
+    if(!o||!session)return false;
+    if(session.role==='player')return (o.ownerId||'demo-player')===session.id;
+    if(session.role==='artist')return o.artistId===session.artistId;
+    if(session.role==='admin')return true;
+    if(session.role==='supervisor')return o.status==='Проверка'||!!o.supervisorHistory?.length;
+    return false;
+  }
+  function login(login,password){
+    const account=accounts.find(a=>a.id===String(login).trim().toLowerCase());
+    if(!account||password!=='demo1234')return false;
+    session=account;
+    try{sessionStorage.setItem('ppl-demo-session',account.id);}catch{}
+    close();location.hash={player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'}[account.role];
+    window.dispatchEvent(new Event('shopchange'));return true;
+  }
+  function logout(){
+    session=null;try{sessionStorage.removeItem('ppl-demo-session');}catch{}
+    close();location.hash='home';window.dispatchEvent(new Event('shopchange'));
+  }
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const product=id=>products.find(p=>p.id===id);
   const name=id=>product(id)?.name||id;
   const money=n=>n.toLocaleString('ru-RU');
   const btn=(label,action,extra='',primary=false)=>`<button type="button" class="plshop-btn ${primary?'plshop-primary':''}" data-action="${action}" ${extra}>${label}</button>`;
@@ -144,7 +187,7 @@
   }
   function card(id,angle=0,variant=0,model='Classic',values={}){
     const p=product(id); if(!p)return;
-    const owned=state.items.some(i=>i.id===id), work=p.type==='skin'&&!!p.render;
+    const owned=walletState().items.some(i=>i.id===id), work=p.type==='skin'&&!!p.render;
     show(p.name,`<div class="plshop-card"><div class="plshop-visual" data-variant="${variant}"><div class="plshop-stage ${work?'plshop-work-stage':''}" id="plshop-art" data-product="${id}">${work?workImage(p):art(id,angle,variant,model)}</div><div class="plshop-rotate" ${work?'hidden':''}>${btn('‹','rotate','data-dir="-45" aria-label="Повернуть влево"')}<span data-angle aria-live="polite">${angle}°</span>${btn('›','rotate','data-dir="45" aria-label="Повернуть вправо"')}</div>${p.type==='skin'?`<div class="plshop-preview-switch">${btn('Примерить на модели','toggle-preview')}<span data-preview-note aria-live="polite">${work?'Пример работы автора':'Условная модель для примерки'}</span></div>`:''}</div><div class="plshop-details"><p class="plshop-muted">${p.type==='skin'?'Автор · '+esc(p.author)+' · Скин на заказ':esc(p.author)}</p><p>${esc(p.description)}</p><p class="plshop-price">${p.price?(p.currency==='₽'?'<span data-rub-price="'+p.price+'">'+esc(window.pplMoney(p.price))+'</span>':money(p.price)+' '+p.currency):'Бесплатно'}</p>${p.type!=='band'?`<label>Оттенок <select data-field="variant">${shades.map((v,i)=>`<option value="${i}" ${i===Number(variant)?'selected':''}>${v}</option>`).join('')}</select></label>`:''}${p.type==='skin'?`<label>Модель<select data-field="model">${['Classic','Slim'].map(v=>`<option ${v===model?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div></div><div class="plshop-actions plshop-footer">${p.type==='skin'?btn('Оформить заказ','checkout','',true):owned?btn('В инвентарь','inventory','',true):btn(p.type==='band'?'Получить бесплатно':'Купить за токены','buy','',true)}${btn('Закрыть','close')}</div>${cardInfo(p)}`,{view:'card',id,angle,variant,model,preview:work?'work':'model',briefText:values.briefText||''});
     root.onchange=e=>{
       if(e.target.dataset.field==='variant'){current.variant=Number(e.target.value);current.preview='model';updateArt();}
@@ -152,19 +195,13 @@
     };
   }
   function ordersMarkup(){
-    if(!state.orders.length)return '<section class="ppl-empty-orders"><h2>Пока нет заказов</h2><p>Выберите скин в каталоге и оформите первый заказ.</p><a class="action" href="#home">Перейти к товарам</a></section>';
-    return '<div class="ppl-orders-list">'+state.orders.map((o,i)=>`<article class="ppl-order-card"><div class="ppl-order-art">${art(o.id,0,o.variant,o.model)}</div><div class="ppl-order-text"><b>${esc(name(o.id))}</b><p>Заказ № ${i+1} · ${esc(o.status)}</p></div><button type="button" class="action" data-order-open="${i}">Открыть</button></article>`).join('')+'</div>';
+    return '<div class="ppl-orders-list">'+getOrders().map(o=>`<article class="ppl-order-card"><div class="ppl-order-art">${art(o.id,0,o.variant,o.model)}</div><div class="ppl-order-text"><b>${esc(name(o.id))}</b><p>Заказ № ${o.number} · ${esc(o.status)}</p></div><button type="button" class="action" data-order-open="${esc(o.key)}">Открыть</button></article>`).join('')+'</div>';
   }
   function orders(){close();if(location.hash!=='#orders')location.hash='orders';else window.dispatchEvent(new Event('shopchange'));}
-  function order(i){
-    const o=state.orders[i];if(!o)return;
-    const ready=o.status==='Выдан';
-    show(`Заказ № ${i+1}`,`<p><b>${esc(name(o.id))}</b></p><p class="plshop-status">${esc(o.status)}</p><p class="plshop-muted">Контакт — демонстрационный канал заказа · Срок — 3 дня (демо)</p><p class="plshop-quote">${esc(o.brief)}</p><p>Оттенок — ${shadeLabel(o.variant)} · Модель — ${esc(o.model)} · Правок — ${o.revisions}/2</p>${o.revisionText?`<p class="plshop-muted">Последняя правка</p><p class="plshop-quote">${esc(o.revisionText)}</p>`:''}${o.support?`<p class="plshop-muted">Последнее обращение</p><p class="plshop-quote">${esc(o.support)}</p>`:''}${['Предпросмотр','Выдан'].includes(o.status)?`<div class="plshop-stage plshop-preview">${art(o.id,0,o.variant,o.model)}</div>`:''}<div class="plshop-actions">${o.status==='В работе (демо)'?btn('Открыть предпросмотр','preview','',true):''}${o.status==='Предпросмотр'?btn('Одобрить и получить PNG','approve','',true)+(o.revisions<2?btn('Запросить правку','revision'):''):''}${ready?btn('Скачать PNG','download','',true):''}${btn('Поддержка','support')}${btn('Все заказы','orders')}</div>`,{view:'order',index:i});
-    const host=root?.querySelector('.plshop-body');
-    if(host&&o.references?.length)window.showOrderReferences?.(host,o.references);
-  }
+  function order(i){openOrder(i);}
   function inventory(message=''){
-    show('Инвентарь',(message?`<p class="plshop-muted" role="status">${esc(message)}</p>`:'')+(state.items.length?state.items.map((it,i)=>`<article class="plshop-row"><div class="plshop-item-art">${art(it.id,0,it.variant,it.model)}</div><div class="plshop-item-label"><b>${esc(name(it.id))}</b><p class="plshop-muted">${state.equipped===(it.uid||it.id)?'Надето':'В инвентаре'}${it.uid?.startsWith('order-')?' · Заказ № '+(Number(it.uid.slice(6))+1):''}</p></div><div class="plshop-item-actions">${btn(state.equipped===(it.uid||it.id)?'Снять':'Надеть','equip',`data-index="${i}"`)}${product(it.id)?.type==='skin'?btn('PNG','item-download',`data-index="${i}" aria-label="Скачать PNG: ${esc(name(it.id))}"`):''}</div></article>`).join(''):'<p class="plshop-muted">Инвентарь пока пуст.</p>'),{view:'inventory'});
+    if(!isPlayer()){profile();return;}
+    show('Инвентарь',(message?`<p class="plshop-muted" role="status">${esc(message)}</p>`:'')+(walletState().items.length?walletState().items.map((it,i)=>`<article class="plshop-row"><div class="plshop-item-art">${art(it.id,0,it.variant,it.model)}</div><div class="plshop-item-label"><b>${esc(name(it.id))}</b><p class="plshop-muted">${walletState().equipped===(it.uid||it.id)?'Надето':'В инвентаре'}${it.uid?.startsWith('order-')?' · Заказ № '+(Number(it.uid.slice(6))+1):''}</p></div><div class="plshop-item-actions">${btn(walletState().equipped===(it.uid||it.id)?'Снять':'Надеть','equip',`data-index="${i}"`)}${product(it.id)?.type==='skin'?btn('PNG','item-download',`data-index="${i}" aria-label="Скачать PNG: ${esc(name(it.id))}"`):''}</div></article>`).join(''):'<p class="plshop-muted">Инвентарь пока пуст.</p>'),{view:'inventory'});
   }
   function downloadPNG(item){
     const url=window.skinPNG?.(item.id,item.variant,item.model);
@@ -172,81 +209,216 @@
     const link=document.createElement('a');link.href=url;link.download=item.id+'-demo.png';link.click();return true;
   }
   function profile(){
-    const item=state.items.find(i=>(i.uid||i.id)===state.equipped);
-    const wornId=item?.id||'gamdav';
-    show('Профиль',`<div class="plshop-profile"><div class="plshop-avatar">${window.skinHead?.(wornId)||''}</div><div><h3>Gamdav_</h3><p class="plshop-muted">Демонстрационный профиль игрока</p></div></div><div class="plshop-profile-worn"><div class="plshop-stage plshop-profile-art" data-variant="${item?.variant||0}">${art(wornId,0,item?.variant||0,item?.model||'Classic')}</div><div><p class="plshop-muted">${item?'Надето сейчас':'Внешний вид по умолчанию'}</p><b>${esc(name(wornId))}</b>${item&&product(item.id)?.type!=='band'?`<p>${shadeLabel(item.variant)}</p>`:''}</div></div><div class="plshop-actions">${btn('Инвентарь','inventory','',true)}${btn('Мои заказы','orders')}${btn('Баланс','wallet')}</div>`,{view:'profile'});
+    if(!session){
+      show('Вход в демо',`<p class="plshop-muted">Используйте тестовый логин. Пароль для всех аккаунтов — demo1234.</p>
+        <form class="ppl-review-form" id="ppl-login-form">
+          <label>Логин<input name="login" required autocomplete="username"></label>
+          <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+          <button type="submit" class="plshop-btn plshop-primary">Войти</button><p class="plshop-error" role="status"></p>
+        </form><p class="plshop-muted">Игроки — demo-player, demo-player2<br>Скинмейкеры — demo-artist, demo-artist2<br>Супервайзер — demo-supervisor<br>Администратор — demo-admin</p><p class="plshop-muted">В деморежиме заказы Маброна ведёт Гамдав, заказы Клауди — Финнер. Авторство примеров в каталоге сохраняется.</p>`,{view:'login'});
+      root.onsubmit=e=>{
+        e.preventDefault();const f=e.target;if(f.id!=='ppl-login-form')return;
+        if(!login(f.elements.login.value,f.elements.password.value))f.querySelector('[role=status]').textContent='Неверный логин или пароль.';
+      };
+      return;
+    }
+    const role={player:'Игрок',artist:'Скинмейкер',supervisor:'Супервайзер',admin:'Администратор'}[session.role];
+    const route={player:'orders',artist:'artist',supervisor:'supervisor',admin:'admin'}[session.role];
+    show('Профиль',`<h3>${esc(session.name)}</h3><p class="plshop-muted">${role} · демонстрационный аккаунт</p>
+      ${isPlayer()?`<p>Баланс — ${money(walletState().balance)} токенов</p>`:''}
+      <div class="plshop-actions">${btn('Открыть кабинет','account-route','',true)}${isPlayer()?btn('Инвентарь','inventory'):''}${btn('Выйти','logout')}</div>`,{view:'profile',route});
   }
-  function wallet(){show('Баланс',`<p class="plshop-price">${money(state.balance)} токенов</p><p class="plshop-muted">Демонстрационный баланс. Реальные платежи отключены.</p>`,{view:'wallet'});}
-  function add(id,variant=0,model='Classic',uid=id){if(!state.items.some(i=>(i.uid||i.id)===uid))state.items.push({id,variant,model,uid});}
+  function wallet(){if(!isPlayer()){profile();return;}show('Баланс',`<p class="plshop-price">${money(walletState().balance)} токенов</p><p class="plshop-muted">Демонстрационный баланс. Реальные платежи отключены.</p>`,{view:'wallet'});}
+  function add(id,variant=0,model='Classic',uid=id){if(!walletState().items.some(i=>(i.uid||i.id)===uid))walletState().items.push({id,variant,model,uid});}
   function handle(e){
+    if(e.target.closest('[data-role-link]')){close();return;}
     const b=e.target.closest('[data-action]');if(!b)return;
     const a=b.dataset.action, c=current;
+    if(a==='logout'){logout();return;}
+    if(a==='account-route'){const route=c.route;close();location.hash=route;return;}
     if(a==='close')close();
     else if(a==='info-tab')selectInfo(b.dataset.panel);
     else if(a==='toggle-preview'){c.preview=c.preview==='work'?'model':'work';updateArt();}
     else if(a==='rotate'){c.angle=(c.angle+Number(b.dataset.dir)+360)%360;updateArt();}
     else if(a==='checkout'){close();location.hash='checkout/'+c.id;}
-    else if(a==='buy'){const p=product(c.id);if(!p||state.items.some(i=>i.id===p.id)){inventory();return;} if(state.balance<p.price){show('Недостаточно токенов','<p>Покупка не выполнена.</p>');return;}state.balance-=p.price;add(p.id,c.variant,c.model);save();inventory();}
+    else if(a==='buy'){if(!isPlayer()){profile();return;}const p=product(c.id);if(!p||walletState().items.some(i=>i.id===p.id)){inventory();return;} if(walletState().balance<p.price){show('Недостаточно токенов','<p>Покупка не выполнена.</p>');return;}walletState().balance-=p.price;add(p.id,c.variant,c.model);save();inventory();}
     else if(a==='inventory')inventory();
     else if(a==='orders')orders();
     else if(a==='wallet')wallet();
-    else if(a==='order')order(Number(b.dataset.index));
-    else if(a==='equip'){const it=state.items[Number(b.dataset.index)];if(!it)return;const uid=it.uid||it.id;state.equipped=state.equipped===uid?null:uid;save();inventory();}
-    else if(a==='preview'){state.orders[c.index].status='Предпросмотр';save();order(c.index);}
-    else if(a==='approve'){const o=state.orders[c.index];o.status='Выдан';add(o.id,o.variant,o.model,'order-'+c.index);save();order(c.index);}
-    else if(a==='revision')show('Запрос правки',`<label>Что исправить по ТЗ<textarea data-field="revision" maxlength="800"></textarea></label><p class="plshop-error" role="alert"></p><div class="plshop-actions">${btn('Отправить демозапрос','send-revision','',true)}${btn('Назад','order',`data-index="${c.index}"`)}</div>`,c);
-    else if(a==='send-revision'){const t=root.querySelector('[data-field=revision]').value.trim();if(!t){root.querySelector('.plshop-error').textContent='Опишите правку.';return;}const o=state.orders[c.index];o.revisionText=t;o.revisions++;o.status='В работе (демо)';save();order(c.index);}
-    else if(a==='support')show('Поддержка',`<p class="plshop-muted">Демообращение остаётся на этом устройстве.</p><label>Сообщение<textarea data-field="support" maxlength="800"></textarea></label><p class="plshop-error" role="alert"></p><div class="plshop-actions">${btn('Сохранить обращение','send-support','',true)}${btn('Назад','order',`data-index="${c.index}"`)}</div>`,c);
-    else if(a==='send-support'){const t=root.querySelector('[data-field=support]').value.trim();if(!t){root.querySelector('.plshop-error').textContent='Введите сообщение.';return;}state.orders[c.index].support=t;save();show('Поддержка',`<p>Демообращение сохранено.</p>${btn('Вернуться к заказу','order',`data-index="${c.index}"`)}`,c);}
-    else if(a==='item-download'){const it=state.items[Number(b.dataset.index)];if(!it)return;inventory(downloadPNG(it)?'PNG подготовлен. Загрузите файл в настройках профиля Minecraft и выберите согласованную модель Classic или Slim.':'Не удалось подготовить PNG.');}
-    else if(a==='download'){const o=state.orders[c.index];if(!downloadPNG(o)){show('PNG недоступен','<p>Не удалось подготовить изображение.</p>');return;}show('Получение PNG','<p>PNG подготовлен для скачивания. Для установки скина откройте настройки профиля Minecraft и загрузите файл. Выберите согласованную модель Classic или Slim.</p>'+btn('К заказам','orders'),{view:'orders'});}
+    else if(a==='order')order(b.dataset.index);
+    else if(a==='equip'){const it=walletState().items[Number(b.dataset.index)];if(!it)return;const uid=it.uid||it.id;walletState().equipped=walletState().equipped===uid?null:uid;save();inventory();}
+    else if(a==='item-download'){
+      const it=walletState().items[Number(b.dataset.index)];if(!it)return;
+      const match=/^order-(\d+)$/.exec(it.uid||'');
+      const legacyIndex=state.orders.findIndex(o=>canSee(o)&&o.id===it.id&&o.status==='Выдан'&&o.legacy);
+      const orderKey=match?match[1]:legacyIndex>=0?String(legacyIndex):null;
+      const record=orderKey===null?null:orderRecord(orderKey);
+      const ok=record?downloadOrder(orderKey):false;
+      inventory(ok?(record.legacy?'У старого заказа нет сохранённого файла. Подготовлен демонстрационный PNG.':'PNG подготовлен.'):'PNG доступен только для выданного заказа.');
+    }
+  }
+  // The result is a small PNG data URL. Check its signature and IHDR before use.
+  function validURL(value){
+    if(typeof value!=='string'||value.length>90000||!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value))return false;
+    try{
+      const bytes=atob(value.slice(22,66));
+      const byte=i=>bytes.charCodeAt(i);
+      const uint=i=>byte(i)*16777216+byte(i+1)*65536+byte(i+2)*256+byte(i+3);
+      return bytes.slice(0,8)==='\x89PNG\r\n\x1a\n'&&bytes.slice(12,16)==='IHDR'&&uint(16)===64&&[32,64].includes(uint(20));
+    }catch{return false;}
+  }
+  function artistFor(id){return ['finner','cloudy'].includes(id)?'finner':'gamdav';}
+  function history(value){
+    return Array.isArray(value)?value.filter(m=>m&&typeof m.text==='string').slice(-100).map(m=>({text:m.text.slice(0,800),time:typeof m.time==='string'?m.time:''})):[];
+  }
+  function reviewNote(o,comment){
+    const text=String(comment||'').trim().slice(0,800);
+    o.supervisorNote=text;
+    if(text)o.supervisorHistory=[...history(o.supervisorHistory),{text,time:new Date().toISOString()}].slice(-100);
+  }
+  function restoreDemo(o){
+    const p=product(o.id);
+    if(!p||p.type!=='skin')return null;
+    return {id:o.id,ownerId:o.ownerId==='demo-player2'?'demo-player2':'demo-player',artistId:artistFor(o.artistId||o.id),customer:'Игрок 1',price:p.price,
+      variant:0,model:o.model==='Slim'?'Slim':'Classic',brief:String(o.brief||'').slice(0,800),
+      status:['Проверка','Предпросмотр'].includes(o.status)&&!validURL(o.result)?'В работе':['В очереди','В работе','Проверка','Доработка','Предпросмотр','Выдан'].includes(o.status)?o.status:'В работе',
+      revisions:Math.min(2,Math.max(0,Number(o.revisions)||0)),revisionText:String(o.revisionText||'').slice(0,800),
+      pausedStatus:typeof o.pausedStatus==='string'?o.pausedStatus:'',supervisorNote:String(o.supervisorNote||'').slice(0,800),supervisorHistory:history(o.supervisorHistory),result:validURL(o.result)?o.result:'',resultName:String(o.resultName||'').slice(0,120),references:[]};
+  }
+  function sample(){
+    return {id:'gamdav',ownerId:'demo-player',artistId:'gamdav',customer:'Демо-игрок',price:700,variant:0,model:'Classic',
+      brief:'Скин персонажа: бирюзовые рукава, рабочий комбинезон и выразительная маска.',
+      status:'В работе',revisions:0,references:[],revisionText:'',supervisorNote:'',supervisorHistory:[],result:'',resultName:''};
+  }
+  if(!state.demo)state.demo=sample();
+  const active=o=>['В работе','Проверка','Доработка','Предпросмотр'].includes(o.status);
+  // The example predates new purchases. Each artist has an independent FIFO.
+  const ordered=()=>[state.demo,...state.orders].filter(Boolean);
+  function normalizeCapacity(){
+    const counts={};
+    for(const o of ordered()){
+      if(!active(o))continue;
+      const n=counts[o.artistId]||0;
+      if(n>=2){o.pausedStatus=o.status;o.status='В очереди';}
+      else counts[o.artistId]=n+1;
+    }
+  }
+  function promote(){
+    const counts={};
+    for(const o of ordered())if(active(o))counts[o.artistId]=(counts[o.artistId]||0)+1;
+    for(const o of ordered()){
+      if(o.status!=='В очереди'||(counts[o.artistId]||0)>=2)continue;
+      o.status=['В работе','Проверка','Доработка','Предпросмотр'].includes(o.pausedStatus)?o.pausedStatus:'В работе';
+      o.pausedStatus='';counts[o.artistId]=(counts[o.artistId]||0)+1;
+    }
+  }
+  normalizeCapacity();promote();
+  // Persist the migrated records and the independent example without changing the wallet.
+  try{localStorage.setItem(key,JSON.stringify(state));}catch{}
+  function commit(change){
+    const previous=JSON.stringify(state);
+    try{
+      if(!change())return false;
+      promote();
+      localStorage.setItem(key,JSON.stringify(state));
+    }catch{state=JSON.parse(previous);return false;}
+    window.dispatchEvent(new Event('shopchange'));return true;
   }
   function placeSkinOrder(id,model,brief,references){
     const p=product(id);
-    if(!p||p.type!=='skin'||!['Classic','Slim'].includes(model)||!brief.trim()||state.balance<p.price)return false;
-    const next={...state,balance:state.balance-p.price,orders:[...state.orders,{id,variant:0,model,brief:brief.trim().slice(0,800),references,status:'В работе (демо)',revisions:0}]};
-    try{localStorage.setItem(key,JSON.stringify(next));}catch{return false;}
-    state=next;window.dispatchEvent(new Event('shopchange'));location.hash='orders';return true;
+    if(!isPlayer()||!p||p.type!=='skin'||!['Classic','Slim'].includes(model)||typeof brief!=='string'||!brief.trim()||walletState().balance<p.price)return false;
+    const ok=commit(()=>{
+      walletState().balance-=p.price;
+      state.orders.push({id,ownerId:session.id,artistId:artistFor(id),customer:session.name,price:p.price,variant:0,model,brief:brief.trim().slice(0,800),references:Array.isArray(references)?references:[],status:'В очереди',revisions:0,revisionText:'',supervisorNote:'',supervisorHistory:[],result:'',resultName:''});
+      return true;
+    });
+    if(ok)location.hash='orders';return ok;
   }
-
-  // The example stays separate from purchased demo orders and never changes the wallet.
-  const sampleOrder={id:'gamdav',variant:0,model:'Classic',brief:'Скин персонажа: бирюзовые рукава, рабочий комбинезон и выразительная маска.',status:'В работе (демо)',revisions:0,references:[],revisionText:''};
   function orderRecord(key){
     const value=String(key);
-    if(value==='demo')return sampleOrder;
+    if(value==='demo')return state.demo;
     if(!/^(0|[1-9]\d*)$/.test(value))return null;
-    const i=Number(value);
-    return Number.isSafeInteger(i)?state.orders[i]||null:null;
+    const i=Number(value);return Number.isSafeInteger(i)?state.orders[i]||null:null;
   }
   function publicOrder(key){
-    const value=String(key),o=orderRecord(value);if(!o)return null;
+    const value=String(key),o=orderRecord(value);if(!canSee(o))return null;
     const references=Array.isArray(o.references)?o.references.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,5).map(r=>({id:r.id,name:r.name,type:typeof r.type==='string'?r.type:'',size:Number.isFinite(r.size)?r.size:0,storage:r.storage==='idb'?'idb':'local'})):[];
-    return {key:value,number:value==='demo'?1:Number(value)+1,id:o.id,status:o.status,model:o.model,variant:o.variant,brief:o.brief,revisions:o.revisions,references,revisionText:o.revisionText||'',demo:value==='demo'};
+    const waiting=ordered().filter(x=>x.status==='В очереди'&&x.artistId===o.artistId);
+    const result={...o,key:value,number:value==='demo'?'ДЕМО':Number(value)+1,references,queuePosition:o.status==='В очереди'?waiting.indexOf(o)+1:0,demo:value==='demo'};
+    if(session.role==='player'&&!['Предпросмотр','Выдан'].includes(o.status)){result.result='';result.resultName='';}
+    if(session.role==='artist'&&o.status==='В очереди'){result.brief='';result.references=[];result.result='';result.resultName='';result.revisionText='';result.supervisorNote='';result.supervisorHistory=[];}
+    return result;
   }
-  function getOrders(){
-    return state.orders.length?state.orders.map((o,i)=>publicOrder(String(i))).filter(Boolean):[publicOrder('demo')];
-  }
+  function getOrders(){return [...state.orders.map((o,i)=>publicOrder(String(i))),publicOrder('demo')].filter(Boolean);}
   function orderAction(key,action,text=''){
-    const value=String(key),o=orderRecord(value);if(!o)return false;
-    if(action==='preview'&&o.status==='В работе (демо)')o.status='Предпросмотр';
-    else if(action==='approve'&&o.status==='Предпросмотр'){
-      o.status='Выдан';
-      if(value!=='demo')add(o.id,o.variant,o.model,'order-'+value);
-    }else if(action==='revision'&&o.status==='Предпросмотр'&&o.revisions<2){
-      const revision=typeof text==='string'?text.trim().slice(0,800):'';
-      if(!revision)return false;
-      o.revisionText=revision;o.revisions++;o.status='В работе (демо)';
-    }else return false;
-    if(value==='demo')window.dispatchEvent(new Event('shopchange'));
-    else save();
+    const o=orderRecord(key);if(!isPlayer()||!canSee(o)||o.status!=='Предпросмотр'||!validURL(o.result)&&!o.legacy)return false;
+    if(action==='approve')return commit(()=>{o.status='Выдан';if(String(key)!=='demo')add(o.id,o.variant,o.model,'order-'+key);return true;});
+    if(action==='revision'&&o.revisions<2&&typeof text==='string'&&text.trim())return commit(()=>{
+      o.revisionText=text.trim().slice(0,800);o.revisions++;o.status='Доработка';o.result='';o.resultName='';o.supervisorNote='';o.legacy=false;return true;
+    });
+    return false;
+  }
+  async function submitResult(key,file,artistId){
+    const o=orderRecord(key);
+    if(session?.role!=='artist'||session.artistId!==artistId||!o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Заказ недоступен для отправки.');
+    if(!file||file.size>65536||file.size<24)throw new Error('Выберите PNG размером до 64 КБ.');
+    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*;base64,/, 'data:image/png;base64,'));reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file);});
+    if(!validURL(data))throw new Error('Нужен PNG размером 64×64 или 64×32.');
+    await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>img.naturalWidth===64&&[32,64].includes(img.naturalHeight)?resolve():reject(new Error('Неверный размер PNG.'));img.onerror=()=>reject(new Error('PNG повреждён.'));img.src=data;});
+    if(session?.role!=='artist'||session.artistId!==artistId||orderRecord(key)!==o||!['В работе','Доработка'].includes(o.status)||o.artistId!==artistId)throw new Error('Состояние заказа изменилось.');
+    if(!commit(()=>{o.result=data;o.resultName=String(file.name||'skin.png').slice(0,120);o.legacy=false;o.status='Проверка';return true;}))throw new Error('Не удалось сохранить PNG. Хранилище заполнено.');
     return true;
   }
+  function staffAction(key,action,payload={}){
+    const o=orderRecord(key);if(!o)return false;
+    if(action==='assign'&&session?.role==='admin'&&payload.role==='admin'&&o.status==='В очереди'&&['gamdav','finner'].includes(payload.artistId))return commit(()=>{o.artistId=payload.artistId;o.pausedStatus='';return true;});
+    if(session?.role!=='supervisor'||payload.role!=='supervisor'||o.status!=='Проверка'||!validURL(o.result))return false;
+    if(action==='return'&&typeof payload.comment==='string'&&payload.comment.trim())return commit(()=>{
+      reviewNote(o,payload.comment);o.status='Доработка';o.result='';o.resultName='';return true;
+    });
+    if(action==='approve')return commit(()=>{reviewNote(o,payload.comment||'Результат одобрен супервайзером.');o.status='Предпросмотр';return true;});
+    return false;
+  }
+  function getMessages(key,channel){
+    const o=orderRecord(key);
+    if(!canSee(o)||!['artist','manager'].includes(channel)||session.role==='supervisor'||session.role==='artist'&&channel!=='artist'||session.role==='admin'&&channel!=='manager')return [];
+    const k=String(key)+':'+channel, list=state.chats[k];
+    if(Array.isArray(list))return list.filter(m=>m&&typeof m.text==='string').slice(-200);
+    // Preserve messages saved by the earlier client page.
+    try{
+      const old=JSON.parse(localStorage.getItem('ppl-order-chats-v1')||'{}')[k];
+      return Array.isArray(old)?old.filter(m=>m&&typeof m.text==='string').slice(-200).map(m=>({text:m.text.slice(0,2000),time:m.time,actor:m.actor||'player'})):[];
+    }catch{return [];}
+  }
+  function sendOrderMessage(key,channel,text,actor,artistId){
+    const o=orderRecord(key);
+    if(!canSee(o)||session.role!==actor||!['artist','manager'].includes(channel)||!['player','artist','admin'].includes(actor)||typeof text!=='string'||!text.trim())return false;
+    if(actor==='artist'&&(channel!=='artist'||artistId!==o.artistId||artistId!==session.artistId))return false;
+    if(actor==='admin'&&channel!=='manager')return false;
+    const k=String(key)+':'+channel, messages=getMessages(key,channel);
+    const previous=state.chats[k];
+    state.chats[k]=[...messages,{text:text.trim().slice(0,2000),time:new Date().toISOString(),actor}].slice(-200);
+    try{localStorage.setItem('pepeland-shop-v1',JSON.stringify(state));return true;}catch{if(previous===undefined)delete state.chats[k];else state.chats[k]=previous;return false;}
+  }
   function downloadOrder(key){
-    const o=orderRecord(key);return !!o&&o.status==='Выдан'&&downloadPNG(o);
+    const o=orderRecord(key);if(!isPlayer()||!canSee(o)||o.status!=='Выдан')return false;
+    const url=validURL(o.result)?o.result:o.legacy?window.skinPNG?.(o.id,o.variant,o.model):null;
+    if(!url)return false;
+    const link=document.createElement('a');link.href=url;link.download=validURL(o.result)?(o.resultName||'skin.png'):o.id+'-legacy-demo.png';link.click();return true;
   }
   function openOrder(key){
-    if(!orderRecord(key))return;
+    if(!canSee(orderRecord(key)))return;
     close();location.hash='order/'+encodeURIComponent(String(key));
   }
-  window.shop={getOrders,getOrder:publicOrder,orderAction,downloadOrder,placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder,ordersMarkup,inventory,orders,profile,wallet,balance:()=>state.balance,count:()=>state.items.length,equipped:()=>state.items.find(i=>(i.uid||i.id)===state.equipped)?.id||'gamdav',close};
+  window.addEventListener('storage',event=>{
+    if(event.key!==key||!event.newValue)return;
+    try{
+      const before=JSON.stringify([state.orders,state.demo,state.balance,state.items,state.equipped,state.wallets]);
+      state=restore(JSON.parse(event.newValue));if(!state.demo)state.demo=sample();
+      normalizeCapacity();promote();
+      if(before!==JSON.stringify([state.orders,state.demo,state.balance,state.items,state.equipped,state.wallets]))window.dispatchEvent(new Event('shopchange'));
+    }catch{}
+  });
+  window.shop={getSession,login,logout,getOrders,getOrder:publicOrder,orderAction,staffAction,submitResult,getMessages,sendOrderMessage,downloadOrder,placeSkinOrder,open:(id)=>{const p=product(id);if(p?.type==='skin')location.hash='product/'+id;else card(id);},openOrder,ordersMarkup,inventory,orders,profile,wallet,balance:()=>walletState().balance,count:()=>walletState().items.length,equipped:()=>walletState().items.find(i=>(i.uid||i.id)===walletState().equipped)?.id||'gamdav',close};
 })();
+
