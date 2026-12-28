@@ -74,7 +74,7 @@
   .skin-detail .flow-mobile-info {display:contents}
   .skin-detail .flow-mobile-kicker {grid-row:1;margin-bottom:2px;font:400 12px/1.2 Inter,system-ui,sans-serif;color:#aab3bb}
   .skin-detail .flow-mobile-title {grid-row:2;margin-bottom:8px;overflow-wrap:anywhere;font:750 clamp(16px,4.92vw,22px)/1.15 Manrope,Inter,system-ui,sans-serif;color:#e8ebee}
-  .skin-detail .flow-mobile-price {grid-row:4;text-align:center;margin-bottom:6px;font:650 clamp(14px,3.8vw,17px)/1.2 Manrope,Inter,system-ui,sans-serif;color:#e8ebee}
+  .skin-detail .flow-mobile-price {grid-row:4;text-align:left;margin-bottom:6px;font:650 clamp(14px,3.8vw,17px)/1.2 Manrope,Inter,system-ui,sans-serif;color:#e8ebee}
   .skin-detail .flow-purchase .flow-order {grid-row:5}
   [data-ppl-theme=light] .skin-detail .flow-mobile-kicker {color:#525760}
   [data-ppl-theme=light] .skin-detail .flow-mobile-title,
